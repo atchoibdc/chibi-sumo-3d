@@ -11,6 +11,17 @@
       "targetHeight": 2.68,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "04_punk",
+      "name": "04 - Punk",
+      "rosterId": "sumo_lew",
+      "url": "./models/04_punk.glb",
+      "portraitUrl": "./models/thumbs/04_punk.png",
+      "signatureColor": "#E0AB42",
+      "targetHeight": 2.67,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }

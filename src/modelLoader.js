@@ -314,7 +314,7 @@ class SumoModelManager {
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide)
       const skipOutline = isFaceDecal || /brow|shide|shine|outline/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 

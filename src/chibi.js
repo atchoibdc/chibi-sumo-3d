@@ -100,6 +100,7 @@ export class ChibiSumo {
     this.faceMesh = null;
     this.faceTextureObj = null;
     this.unityFaceCanvasObj = null;
+    this.unityFaceVariant = 'default';
     this.sweatDrop = null;
     this.championRingMesh = null;
     this.contactShadowMesh = null;
@@ -215,7 +216,8 @@ export class ChibiSumo {
         this.rightBrowBaseRotZ = rig.rightBrow.rotation.z;
       }
       if (rig.faceDecal && rig.faceDecal.isMesh) {
-        this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal');
+        this.unityFaceVariant = (this.activeModelId && this.activeModelId.includes('punk')) ? 'punk' : 'default';
+        this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,
           transparent: true,
@@ -1111,7 +1113,7 @@ export class ChibiSumo {
     this.currentFaceState = state;
     this.sync3DBrows(state);
     if (this.unityFaceCanvasObj && this.unityFaceCanvasObj.ctx) {
-      ChibiTextureFactory.renderUnityFaceDecal(this.unityFaceCanvasObj.ctx, state);
+      ChibiTextureFactory.renderUnityFaceDecal(this.unityFaceCanvasObj.ctx, state, this.unityFaceVariant);
       this.unityFaceCanvasObj.texture.needsUpdate = true;
     } else if (this.faceTextureObj && this.faceTextureObj.ctx) {
       ChibiTextureFactory.renderFaceOnCanvas(this.faceTextureObj.ctx, state, this.traitVariant);

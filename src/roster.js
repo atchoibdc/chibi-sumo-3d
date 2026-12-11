@@ -21,9 +21,11 @@ export const SUMO_ROSTER = [
     name: 'Lew',
     title: 'Swift Hayate',
     personality: 'Speed Demon',
-    mawashiColor: 0x0077b6, // Royal Ocean Blue
-    skinColor: 0xffdfba,
-    modelId: '02_lew',
+    mawashiColor: 0xe0ab42, // 04 - Punk Signature Gold
+    skinColor: 0xf2bb93,
+    modelId: '04_punk',
+    portraitUrl: './models/thumbs/04_punk.png',
+    preserveOriginalMawashi: true,
     mass: 0.88,
     speed: 1.35,
     aggression: 1.25

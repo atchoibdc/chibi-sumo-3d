@@ -419,13 +419,13 @@ export class ChibiTextureFactory {
   }
 
   // 1B. Crisp Reactive Face Decal Canvas for Unity-Authored GLB Characters (512x384, flipY=false glTF UV)
-  // Displays 100% exact 01 - YOKOZUNA reference face at rest ('normal') and swaps cleanly for combat reactions!
-  static createUnityFaceDecalTexture(state = 'normal') {
+  // Displays 100% exact character reference face at rest ('normal') and swaps cleanly for combat reactions!
+  static createUnityFaceDecalTexture(state = 'normal', faceVariant = 'default') {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 384;
     const ctx = canvas.getContext('2d');
-    this.renderUnityFaceDecal(ctx, state);
+    this.renderUnityFaceDecal(ctx, state, faceVariant);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -434,7 +434,7 @@ export class ChibiTextureFactory {
     return { canvas, ctx, texture };
   }
 
-  static renderUnityFaceDecal(ctx, state = 'normal') {
+  static renderUnityFaceDecal(ctx, state = 'normal', faceVariant = 'default') {
     const W = 512;
     const H = 384;
     ctx.clearRect(0, 0, W, H);
@@ -442,32 +442,83 @@ export class ChibiTextureFactory {
     const leftX = 174;
     const rightX = 338;
     const eyeY = 186;
+    const isPunk = faceVariant === 'punk';
 
-    // 1. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners
-    [126, 386].forEach(bx => {
-      const grad = ctx.createRadialGradient(bx, 238, 4, bx, 238, 28);
-      grad.addColorStop(0, 'rgba(235, 142, 132, 0.72)');
-      grad.addColorStop(0.7, 'rgba(235, 142, 132, 0.45)');
-      grad.addColorStop(1, 'rgba(235, 142, 132, 0.0)');
-      ctx.fillStyle = grad;
+    if (isPunk) {
+      // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)
+      ctx.save();
+      ctx.translate(376, 242);
+      ctx.rotate(-36 * Math.PI / 180);
+
+      // Outer plaster pill shape + warm dark brown comic outline
+      ctx.fillStyle = '#e8c49e';
+      ctx.strokeStyle = '#6d4632';
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
-      ctx.ellipse(bx, 238, 28, 14.5, 0, 0, Math.PI * 2);
+      ctx.roundRect(-42, -18, 84, 36, 12);
       ctx.fill();
-    });
+      ctx.stroke();
 
-    // Helper: Crisp stoic downturned frown arc (exact 01 - YOKOZUNA mouth!)
-    const drawStoicFrown = () => {
+      // Lighter center gauze pad + subtle vertical seam ticks
+      ctx.fillStyle = '#f2d8bc';
+      ctx.fillRect(-15, -13, 30, 26);
+      ctx.strokeStyle = 'rgba(109, 70, 50, 0.55)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-15, -13); ctx.lineTo(-15, 13);
+      ctx.moveTo(15, -13); ctx.lineTo(15, 13);
+      ctx.stroke();
+
+      // Tiny adhesive vent dots
+      ctx.fillStyle = 'rgba(109, 70, 50, 0.55)';
+      [-26, 26].forEach(vx => {
+        [-5.5, 5.5].forEach(vy => {
+          ctx.beginPath();
+          ctx.arc(vx, vy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.restore();
+    } else {
+      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners
+      [126, 386].forEach(bx => {
+        const grad = ctx.createRadialGradient(bx, 238, 4, bx, 238, 28);
+        grad.addColorStop(0, 'rgba(235, 142, 132, 0.72)');
+        grad.addColorStop(0.7, 'rgba(235, 142, 132, 0.45)');
+        grad.addColorStop(1, 'rgba(235, 142, 132, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(bx, 238, 28, 14.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Helper: Rest mouth (Yokozuna stoic frown OR Punk tough scowl + right-corner dimple tick)
+    const drawRestMouth = () => {
       ctx.strokeStyle = '#4b2318';
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(224, 267);
-      ctx.quadraticCurveTo(256, 246, 288, 267);
-      ctx.stroke();
+      if (isPunk) {
+        ctx.beginPath();
+        ctx.moveTo(222, 269);
+        ctx.quadraticCurveTo(256, 250, 290, 268);
+        ctx.stroke();
+
+        // Tough-guy curved cheek-smirk tick at right mouth corner
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.arc(296, 256, 11, -0.65, 0.65);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(224, 267);
+        ctx.quadraticCurveTo(256, 246, 288, 267);
+        ctx.stroke();
+      }
     };
 
     if (state === 'normal') {
-      // Exact 01 - YOKOZUNA vertical oval dark eyes + crisp upper-left white catchlights
+      // Exact Chibi Sumo vertical oval dark eyes + crisp upper-left white catchlights
       [leftX, rightX].forEach(ex => {
         ctx.fillStyle = '#1e1512';
         ctx.beginPath();
@@ -481,7 +532,7 @@ export class ChibiTextureFactory {
         ctx.fill();
       });
 
-      drawStoicFrown();
+      drawRestMouth();
 
     } else if (state === 'blink') {
       ctx.strokeStyle = '#1e1512';
@@ -492,7 +543,7 @@ export class ChibiTextureFactory {
         ctx.arc(ex, eyeY - 4, 22, Math.PI * 0.14, Math.PI * 0.86);
         ctx.stroke();
       });
-      drawStoicFrown();
+      drawRestMouth();
 
     } else if (state === 'charging' || state === 'slap') {
       if (state === 'slap') {
