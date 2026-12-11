@@ -30,7 +30,7 @@
       "url": "./models/07_beast.glb",
       "portraitUrl": "./models/thumbs/07_beast.png",
       "signatureColor": "#B56B3A",
-      "targetHeight": 2.66,
+      "targetHeight": 2.45,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
     },
