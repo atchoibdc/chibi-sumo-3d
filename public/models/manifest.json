@@ -13,6 +13,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "02_cyber",
+      "name": "02 - Cyber",
+      "rosterId": "sumo_franz",
+      "url": "./models/02_cyber.glb",
+      "portraitUrl": "./models/thumbs/02_cyber.png",
+      "signatureColor": "#44E2FF",
+      "targetHeight": 2.74,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "04_punk",
       "name": "04 - Punk",
       "rosterId": "sumo_lew",

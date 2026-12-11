@@ -440,6 +440,7 @@ export class ChibiTextureFactory {
     ctx.clearRect(0, 0, W, H);
 
     const isPunk = faceVariant === 'punk';
+    const isCyber = faceVariant === 'cyber';
     const isPrince = faceVariant === 'prince';
     const isViking = faceVariant === 'viking';
     const isNinja = faceVariant === 'ninja';
@@ -449,7 +450,84 @@ export class ChibiTextureFactory {
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : 186;
-    const hideMouth = isViking || isNinja || isBeast;
+    const hideMouth = isViking || isNinja || isBeast || isCyber;
+
+    if (isCyber) {
+      // 02 - CYBER: Reactive Glowing Electric-Cyan LED Visor HUD inside the recessed helmet visor bay!
+      const drawLedStroke = (drawFn, width = 18, coreWidth = 7, color = '#38e8ff', coreColor = '#f2ffff') => {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 24;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        drawFn();
+        ctx.stroke();
+
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = coreColor;
+        ctx.lineWidth = coreWidth;
+        drawFn();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const vy = 192;
+      if (state === 'normal') {
+        // Signature sleek horizontal cyan LED visor beam with subtle heroic V-tilt
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.moveTo(68, vy - 5);
+          ctx.quadraticCurveTo(256, vy + 4, 444, vy - 5);
+        }, 32, 13);
+      } else if (state === 'blink') {
+        // Quick thin digital scanline pulse
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.moveTo(76, vy);
+          ctx.lineTo(436, vy);
+        }, 10, 4);
+      } else if (state === 'slap') {
+        // Robotic >  < LED strike chevrons
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.moveTo(96, vy - 34);
+          ctx.lineTo(208, vy);
+          ctx.lineTo(96, vy + 34);
+          ctx.moveTo(416, vy - 34);
+          ctx.lineTo(304, vy);
+          ctx.lineTo(416, vy + 34);
+        }, 22, 9);
+      } else if (state === 'charging') {
+        // Overclocked fierce V-slanted cyan-white power visor!
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.moveTo(68, vy - 26);
+          ctx.lineTo(232, vy + 12);
+          ctx.moveTo(444, vy - 26);
+          ctx.lineTo(280, vy + 12);
+        }, 26, 11, '#54f4ff', '#ffffff');
+      } else if (state === 'shocked') {
+        // Twin digital [ ! ] / O O warning rings in cyan
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.arc(162, vy, 34, 0, Math.PI * 2);
+          ctx.moveTo(384, vy);
+          ctx.arc(350, vy, 34, 0, Math.PI * 2);
+        }, 18, 7);
+      } else if (state === 'falling') {
+        // System-error X  X visor LEDs!
+        drawLedStroke(() => {
+          ctx.beginPath();
+          ctx.moveTo(124, vy - 32); ctx.lineTo(196, vy + 32);
+          ctx.moveTo(196, vy - 32); ctx.lineTo(124, vy + 32);
+          ctx.moveTo(316, vy - 32); ctx.lineTo(388, vy + 32);
+          ctx.moveTo(388, vy - 32); ctx.lineTo(316, vy + 32);
+        }, 18, 7);
+      }
+      return;
+    }
 
     if (isPunk) {
       // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)

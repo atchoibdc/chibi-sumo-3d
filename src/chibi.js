@@ -218,19 +218,21 @@ export class ChibiSumo {
       if (rig.faceDecal && rig.faceDecal.isMesh) {
         this.unityFaceVariant = (this.activeModelId && this.activeModelId.includes('punk'))
           ? 'punk'
-          : (this.activeModelId && this.activeModelId.includes('prince'))
-            ? 'prince'
-            : (this.activeModelId && this.activeModelId.includes('viking'))
-              ? 'viking'
-              : (this.activeModelId && this.activeModelId.includes('ninja'))
-                ? 'ninja'
-                : (this.activeModelId && this.activeModelId.includes('beast'))
-                  ? 'beast'
-                  : (this.activeModelId && this.activeModelId.includes('unicorn'))
-                    ? 'unicorn'
-                    : (this.activeModelId && this.activeModelId.includes('tutu'))
-                      ? 'tutu'
-                      : 'default';
+          : (this.activeModelId && this.activeModelId.includes('cyber'))
+            ? 'cyber'
+            : (this.activeModelId && this.activeModelId.includes('prince'))
+              ? 'prince'
+              : (this.activeModelId && this.activeModelId.includes('viking'))
+                ? 'viking'
+                : (this.activeModelId && this.activeModelId.includes('ninja'))
+                  ? 'ninja'
+                  : (this.activeModelId && this.activeModelId.includes('beast'))
+                    ? 'beast'
+                    : (this.activeModelId && this.activeModelId.includes('unicorn'))
+                      ? 'unicorn'
+                      : (this.activeModelId && this.activeModelId.includes('tutu'))
+                        ? 'tutu'
+                        : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,

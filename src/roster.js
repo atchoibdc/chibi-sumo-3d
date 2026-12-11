@@ -151,11 +151,13 @@ export const SUMO_ROSTER = [
   {
     id: 'sumo_franz',
     name: 'Franz',
-    title: 'The Golden Titan',
+    title: 'The Cyber Titan',
     personality: 'Relentless Power',
-    mawashiColor: 0xe0a96d, // Warm Sunburst Bronze
-    skinColor: 0xffd5c2,
-    modelId: '12_franz',
+    mawashiColor: 0x44e2ff, // 02 - Cyber Signature Electric Cyan
+    skinColor: 0xb4c4d4,
+    modelId: '02_cyber',
+    portraitUrl: './models/thumbs/02_cyber.png',
+    preserveOriginalMawashi: true,
     mass: 1.30,
     speed: 1.12,
     aggression: 1.28

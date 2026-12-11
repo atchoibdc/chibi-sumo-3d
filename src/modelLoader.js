@@ -326,9 +326,9 @@ class SumoModelManager {
       if (isGlassLens) node.renderOrder = 4;
 
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses, recessed inner ears)
-      const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner|nostril/.test(meshName);
+      const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner|nostril|glow|visorbacking/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane|tutu|bow|slipper|ribbon/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane|tutu|bow|slipper|ribbon|antenna|bezel|nozzle|thruster|ankle/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 
@@ -360,6 +360,16 @@ class SumoModelManager {
             mc.roughness = 0.14;
             mc.metalness = 0.06;
           }
+          return mc;
+        }
+
+        // Glowing Electric Cyan Mecha Cores (02 - CYBER antenna orb, chest reactor, ear pods, arm LEDs & jetpack thrusters!)
+        if (/cyanglow/.test(matName) && m.isMeshStandardMaterial) {
+          const mc = m.clone();
+          mc.emissive = new THREE.Color(0x38e4ff);
+          mc.emissiveIntensity = 0.88;
+          mc.roughness = 0.16;
+          mc.metalness = 0.05;
           return mc;
         }
 
