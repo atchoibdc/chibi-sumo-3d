@@ -119,9 +119,9 @@ export class SumoPhysics {
         s2.vel.x += (impulse / s2.mass) * nx * force2;
         s2.vel.z += (impulse / s2.mass) * nz * force2;
 
-        // Comedic Harite Slaps
-        s1.slapTimer = 0.35;
-        s2.slapTimer = 0.35;
+        // Comedic Harite / Oshi-Zumo Open-Palm Pushing Shoves
+        s1.slapTimer = 0.48;
+        s2.slapTimer = 0.48;
 
         // Squash-and-stretch belly bounce
         const intensity = Math.min(Math.abs(impulse) / 10.0 + 0.5, 2.5);

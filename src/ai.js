@@ -32,7 +32,10 @@ export class AIController {
         ai = this.states.get(sumo.id);
       }
 
-      if (sumo.stunTimer > 0) return; // Stunned from clash
+      if (sumo.stunTimer > 0) {
+        sumo.isAttacking = false;
+        return; // Stunned from clash
+      }
 
       ai.stateTimer -= dt;
       if (ai.cooldown > 0) ai.cooldown -= dt;
@@ -47,6 +50,7 @@ export class AIController {
       // State Machine
       switch (ai.state) {
         case 'SEEK_CENTER': {
+          sumo.isAttacking = false;
           // Steer directly towards (0, 0)
           const toCenter = new THREE.Vector2(-sumo.pos.x, -sumo.pos.z).normalize();
           ai.desiredAngle = Math.atan2(toCenter.x, toCenter.y);
@@ -106,6 +110,9 @@ export class AIController {
           sumo.vel.x += Math.sin(sumo.facingAngle) * moveSpeed * dt * 6.0;
           sumo.vel.z += Math.cos(sumo.facingAngle) * moveSpeed * dt * 6.0;
 
+          // Engaging / shoving target when advancing into attack range
+          sumo.isAttacking = distToTarget < 3.6;
+
           // In close quarters, transition to rapid push or charge
           if (distToTarget < 2.2 && ai.cooldown <= 0 && Math.random() < 0.3) {
             ai.state = 'CHARGE_WINDUP';
@@ -121,6 +128,7 @@ export class AIController {
         }
 
         case 'CHARGE_WINDUP': {
+          sumo.isAttacking = false;
           const target = liveSumos.find(s => s.id === ai.targetId);
           if (target && target.isAlive) {
             const dx = target.pos.x - sumo.pos.x;
@@ -155,6 +163,7 @@ export class AIController {
         }
 
         case 'RECOVER': {
+          sumo.isAttacking = sumo.isDashing;
           if (ai.stateTimer <= 0) {
             ai.state = 'DECIDING';
           }
@@ -162,6 +171,7 @@ export class AIController {
         }
 
         default: {
+          sumo.isAttacking = false;
           ai.state = 'DECIDING';
           break;
         }

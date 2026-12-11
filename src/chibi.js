@@ -47,6 +47,8 @@ export class ChibiSumo {
     this.chargeAmount = 0;
     this.isCharging = false;
     this.isDashing = false;
+    this.isAttacking = false;
+    this.attackBlend = 0;
     this.dashTimer = 0;
     this.stunTimer = 0;
     this.waddleCycle = Math.random() * Math.PI * 2;
@@ -190,12 +192,14 @@ export class ChibiSumo {
         this.leftArmRestRot.copy(rig.leftUpperArm.rotation);
       }
       if (rig.leftForeArm) this.leftForeArm = rig.leftForeArm;
+      if (rig.leftHand) this.leftHand = rig.leftHand;
       if (rig.rightUpperArm) {
         this.rightArm = rig.rightUpperArm;
         this.rightArmBaseZ = rig.rightUpperArm.position.z;
         this.rightArmRestRot.copy(rig.rightUpperArm.rotation);
       }
       if (rig.rightForeArm) this.rightForeArm = rig.rightForeArm;
+      if (rig.rightHand) this.rightHand = rig.rightHand;
       if (rig.leftThigh) {
         this.leftLeg = rig.leftThigh;
         this.leftLegBaseY = rig.leftThigh.position.y;
@@ -1047,6 +1051,8 @@ export class ChibiSumo {
         this.rightArm.position.z = this.rightArmBaseZ;
         if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
         if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+        if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
+        if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
         if (this.leftLeg) {
           this.leftLeg.position.y = this.leftLegBaseY;
           this.leftLeg.rotation.set(0, 0, 0);
@@ -1070,6 +1076,8 @@ export class ChibiSumo {
         if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
         if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
         if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
+        if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
+        if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
       }
       this.bodyGroup.rotation.set(0, 0, 0);
       this.bodyGroup.position.set(0, 0, 0);
@@ -1085,6 +1093,8 @@ export class ChibiSumo {
       this.rightArm.rotation.copy(this.rightArmRestRot);
       if (this.leftForeArm) this.leftForeArm.rotation.set(0, -0.35, 0);
       if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0.35, 0);
+      if (this.leftHand) this.leftHand.rotation.set(0, 0, 0.25);
+      if (this.rightHand) this.rightHand.rotation.set(0, 0, -0.25);
       return;
     }
     this.leftArm.rotation.set(-0.26, 0, -0.56);
@@ -1180,6 +1190,8 @@ export class ChibiSumo {
       if (this.leftArm && this.rightArm) {
         this.leftArm.rotation.x = Math.sin(elapsedTime * 25) * 1.4;
         this.rightArm.rotation.x = -Math.sin(elapsedTime * 25) * 1.4;
+        if (this.leftHand) this.leftHand.rotation.set(0, 0, 0.35);
+        if (this.rightHand) this.rightHand.rotation.set(0, 0, -0.35);
       }
 
       if (this.pos.y < -22) {
@@ -1200,6 +1212,8 @@ export class ChibiSumo {
       if (this.leftArm && this.rightArm) {
         this.leftArm.rotation.x = -0.6 + Math.sin(elapsedTime * 18) * 0.9;
         this.rightArm.rotation.x = -0.6 + Math.cos(elapsedTime * 18) * 0.9;
+        if (this.leftHand) this.leftHand.rotation.set(0, 0, 0.55);
+        if (this.rightHand) this.rightHand.rotation.set(0, 0, -0.55);
       }
     } else {
       this.sweatDropMat.opacity = 0;
@@ -1379,50 +1393,97 @@ export class ChibiSumo {
       }
     }
 
-    // 8. Harite Open-Palm Thrust Slap & Sumo Guard Arm Bone Animation
+    // 8. Oshi-Zumo / Tsuppari Open-Palm Pushing & Harite Thrust Arm + Hand Animation (All Characters!)
     if (this.leftArm && this.rightArm) {
       if (this.slapTimer > 0) {
         this.slapTimer -= dt;
         if (this.stunTimer <= 0 && !this.isTeetering && !this.isCharging) {
           this.drawFace(this.slapTimer > 0.05 ? 'slap' : 'normal');
         }
-        const slapPhase = Math.sin(elapsedTime * 30);
-        const lThrust = Math.max(0, slapPhase);
-        const rThrust = Math.max(0, -slapPhase);
+      }
+
+      // Smoothly blend into the forward open-palm sumo pushing stance whenever attacking, dashing, or shoving on clash!
+      const isActivelyPushing = (this.isDashing || this.slapTimer > 0 || this.isAttacking) && this.stunTimer <= 0 && !this.isTeetering;
+      const targetPush = (this.isDashing || this.slapTimer > 0)
+        ? 1.0
+        : (isActivelyPushing ? 0.88 : (this.isCharging ? 0.55 * this.chargeAmount : 0.0));
+      const blendRate = targetPush > this.attackBlend ? 16.0 : 9.5;
+      this.attackBlend += (targetPush - this.attackBlend) * Math.min(1.0, blendRate * dt);
+      const p = this.attackBlend;
+
+      // Rapid alternating open-palm tsuppari shoves during active clash / dash
+      const shoveWave = this.slapTimer > 0
+        ? Math.sin(elapsedTime * 28)
+        : (this.isDashing ? Math.sin(elapsedTime * 20) * 0.45 : 0);
+      const lThrust = Math.max(0, shoveWave);
+      const rThrust = Math.max(0, -shoveWave);
+
+      if (!this.isTeetering) {
+        const guardSway = Math.sin(elapsedTime * 3.0 + this.idlePhase) * 0.04 * (1 - p * 0.6);
 
         if (this.isSkinnedRig) {
-          // Smooth shoulder drive + crisp elbow snap (keeps seamless deltoid fold clean!)
-          this.leftArm.rotation.x = -0.20 - lThrust * 0.32;
-          this.rightArm.rotation.x = -0.20 - rThrust * 0.32;
-          this.leftArm.rotation.y = -0.28 - lThrust * 0.34;
-          this.rightArm.rotation.y = 0.28 + rThrust * 0.34;
-          if (this.leftForeArm) this.leftForeArm.rotation.y = -0.42 + lThrust * 0.38;
-          if (this.rightForeArm) this.rightForeArm.rotation.y = 0.42 - rThrust * 0.38;
-        } else {
-          this.leftArm.position.z = this.leftArmBaseZ + lThrust * 0.28;
-          this.rightArm.position.z = this.rightArmBaseZ + rThrust * 0.28;
-          if (!this.isTeetering) {
-            this.leftArm.rotation.x = -0.55 - lThrust * 0.65;
-            this.rightArm.rotation.x = -0.55 - rThrust * 0.65;
+          // 14-Bone Skinned GlTF Characters (01..13):
+          // Upper arms drive forward, elbows bend inward, and wrists flex upward (+Z/-Z) so open palms face squarely FORWARD (+Z) with fingers up!
+          const uRxL = THREE.MathUtils.lerp(-0.10, -0.34, p) - lThrust * 0.16 + guardSway;
+          const uRxR = THREE.MathUtils.lerp(-0.10, -0.34, p) - rThrust * 0.16 - guardSway;
+          const uRyL = THREE.MathUtils.lerp(-0.24, -1.16, p) - lThrust * 0.18;
+          const uRyR = THREE.MathUtils.lerp( 0.24,  1.16, p) + rThrust * 0.18;
+          const uRzL = THREE.MathUtils.lerp( 0.00,  0.10, p);
+          const uRzR = THREE.MathUtils.lerp( 0.00, -0.10, p);
+
+          this.leftArm.rotation.set(uRxL, uRyL, uRzL);
+          this.rightArm.rotation.set(uRxR, uRyR, uRzR);
+
+          if (this.leftForeArm && this.rightForeArm) {
+            // During thrust, forearm extends straighter (+lThrust) to shove opponent outward!
+            const fRyL = THREE.MathUtils.lerp(-0.36, -0.52, p) + lThrust * 0.34 - guardSway;
+            const fRyR = THREE.MathUtils.lerp( 0.36,  0.52, p) - rThrust * 0.34 + guardSway;
+            const fRzL = THREE.MathUtils.lerp( 0.06,  0.42, p) - lThrust * 0.10;
+            const fRzR = THREE.MathUtils.lerp(-0.06, -0.42, p) + rThrust * 0.10;
+            this.leftForeArm.rotation.set(0, fRyL, fRzL);
+            this.rightForeArm.rotation.set(0, fRyR, fRzR);
           }
-        }
-      } else {
-        this.leftArm.position.z = this.leftArmBaseZ;
-        this.rightArm.position.z = this.rightArmBaseZ;
-        if (!this.isTeetering) {
-          const guardSway = Math.sin(elapsedTime * 3.0 + this.idlePhase) * 0.05;
-          if (this.isSkinnedRig) {
-            const forwardReach = this.isDashing ? 0.58 : (this.isCharging ? 0.40 * this.chargeAmount : 0.22);
-            this.leftArm.rotation.x = -forwardReach * 0.45 + guardSway;
-            this.rightArm.rotation.x = -forwardReach * 0.45 - guardSway;
-            this.leftArm.rotation.y = -forwardReach;
-            this.rightArm.rotation.y = forwardReach;
-            if (this.leftForeArm) this.leftForeArm.rotation.y = -0.38 - guardSway;
-            if (this.rightForeArm) this.rightForeArm.rotation.y = 0.38 - guardSway;
-          } else {
-            const baseForward = this.isDashing ? -0.78 : (this.isCustomModel ? -0.18 : -0.26);
-            this.leftArm.rotation.x = baseForward + guardSway;
-            this.rightArm.rotation.x = baseForward - guardSway;
+
+          if (this.leftHand && this.rightHand) {
+            // Flex wrists back so palms face dead-ahead (+Z) in classic sumo pushing position!
+            const hRzL = THREE.MathUtils.lerp( 0.24,  1.34, p) + lThrust * 0.14;
+            const hRzR = THREE.MathUtils.lerp(-0.24, -1.34, p) - rThrust * 0.14;
+            const hRx  = THREE.MathUtils.lerp( 0.00,  0.12, p);
+            this.leftHand.rotation.set(hRx, -0.04 * p, hRzL);
+            this.rightHand.rotation.set(hRx,  0.04 * p, hRzR);
+          }
+        } else {
+          // Procedural Chibi Sumo Fallback Fighters:
+          // Shoulders pitch forward, forearms pronate inward, and sculpted 5-finger hands flex back so palms push straight ahead (+Z)!
+          this.leftArm.position.z = this.leftArmBaseZ + (p * 0.08) + lThrust * 0.22;
+          this.rightArm.position.z = this.rightArmBaseZ + (p * 0.08) + rThrust * 0.22;
+
+          const uRxL = THREE.MathUtils.lerp(-0.26, -1.06, p) - lThrust * 0.28 + guardSway;
+          const uRxR = THREE.MathUtils.lerp(-0.26, -1.06, p) - rThrust * 0.28 - guardSway;
+          const uRyL = THREE.MathUtils.lerp( 0.00,  0.18, p);
+          const uRyR = THREE.MathUtils.lerp( 0.00, -0.18, p);
+          const uRzL = THREE.MathUtils.lerp(-0.56, -0.22, p);
+          const uRzR = THREE.MathUtils.lerp( 0.56,  0.22, p);
+          this.leftArm.rotation.set(uRxL, uRyL, uRzL);
+          this.rightArm.rotation.set(uRxR, uRyR, uRzR);
+
+          if (this.leftForeArm && this.rightForeArm) {
+            const fRxL = THREE.MathUtils.lerp(-0.48, -0.52, p) + lThrust * 0.30;
+            const fRxR = THREE.MathUtils.lerp(-0.48, -0.52, p) + rThrust * 0.30;
+            const fRyL = THREE.MathUtils.lerp( 0.00,  1.32, p);
+            const fRyR = THREE.MathUtils.lerp( 0.00, -1.32, p);
+            const fRzL = THREE.MathUtils.lerp( 0.24,  0.20, p);
+            const fRzR = THREE.MathUtils.lerp(-0.24, -0.20, p);
+            this.leftForeArm.rotation.set(fRxL, fRyL, fRzL);
+            this.rightForeArm.rotation.set(fRxR, fRyR, fRzR);
+          }
+
+          if (this.leftHand && this.rightHand) {
+            const hRx = THREE.MathUtils.lerp(-0.18,  0.00, p);
+            const hRzL = THREE.MathUtils.lerp( 0.00, -1.22, p) - lThrust * 0.14;
+            const hRzR = THREE.MathUtils.lerp( 0.00,  1.22, p) + rThrust * 0.14;
+            this.leftHand.rotation.set(hRx, 0, hRzL);
+            this.rightHand.rotation.set(hRx, 0, hRzR);
           }
         }
       }
