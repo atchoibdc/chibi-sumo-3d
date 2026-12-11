@@ -24,6 +24,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "08_ninja",
+      "name": "08 - Ninja",
+      "rosterId": "sumo_junnie",
+      "url": "./models/08_ninja.glb",
+      "portraitUrl": "./models/thumbs/08_ninja.png",
+      "signatureColor": "#9E3B35",
+      "targetHeight": 2.31,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "10_viking",
       "name": "10 - Viking",
       "rosterId": "sumo_roel",

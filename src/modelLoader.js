@@ -316,7 +316,7 @@ class SumoModelManager {
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses)
       const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 
@@ -351,10 +351,10 @@ class SumoModelManager {
           return mc;
         }
 
-        // Warm peach subsurface bounce on skin/body/head materials (keep balanced on dark-clothed torso atlases!)
+        // Warm peach subsurface bounce on skin/body/head materials (keep balanced on dark-clothed torso/hood atlases!)
         if (/skin|headskin|torsoskin|face|torso/.test(matName) && m.isMeshStandardMaterial) {
           const mc = m.clone();
-          const hasDarkSuit = /prince_torsoskin/.test(matName);
+          const hasDarkSuit = /prince_torsoskin|ninja_torsoskin|ninja_headskin/.test(matName);
           const hasDarkBreeches = /viking_torsoskin/.test(matName);
           mc.emissive = new THREE.Color(0xd96e46);
           mc.emissiveIntensity = hasDarkSuit ? 0.03 : (hasDarkBreeches ? 0.08 : 0.14);

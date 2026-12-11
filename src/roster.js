@@ -87,9 +87,11 @@ export const SUMO_ROSTER = [
     name: 'Junnie',
     title: 'The Iron Bulldozer',
     personality: 'Linear Pusher',
-    mawashiColor: 0x212529, // Midnight Black
-    skinColor: 0xe8b298,
-    modelId: '07_junnie',
+    mawashiColor: 0x9e3b35, // 08 - Ninja Signature Shinobi Crimson
+    skinColor: 0xf2bb93,
+    modelId: '08_ninja',
+    portraitUrl: './models/thumbs/08_ninja.png',
+    preserveOriginalMawashi: true,
     mass: 1.40,
     speed: 0.90,
     aggression: 1.20

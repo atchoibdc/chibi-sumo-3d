@@ -445,6 +445,8 @@ export class ChibiTextureFactory {
     const isPunk = faceVariant === 'punk';
     const isPrince = faceVariant === 'prince';
     const isViking = faceVariant === 'viking';
+    const isNinja = faceVariant === 'ninja';
+    const hideMouth = isViking || isNinja;
 
     if (isPunk) {
       // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)
@@ -481,8 +483,8 @@ export class ChibiTextureFactory {
         });
       });
       ctx.restore();
-    } else {
-      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners
+    } else if (!isNinja) {
+      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners (omitted on masked Ninja!)
       [126, 386].forEach(bx => {
         const grad = ctx.createRadialGradient(bx, 236, 4, bx, 236, 28);
         grad.addColorStop(0, 'rgba(235, 142, 132, 0.68)');
@@ -495,9 +497,9 @@ export class ChibiTextureFactory {
       });
     }
 
-    // Helper: Rest mouth (Yokozuna stoic frown, Punk tough scowl, Prince proud scowl, Viking omits painted mouth behind 3D mustache)
+    // Helper: Rest mouth (Yokozuna stoic frown, Punk tough scowl, Prince proud scowl; omitted on Viking mustache & Ninja mask!)
     const drawRestMouth = () => {
-      if (isViking) return;
+      if (hideMouth) return;
       ctx.strokeStyle = '#4b2318';
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
@@ -676,82 +678,82 @@ export class ChibiTextureFactory {
         });
       }
 
-      // Fierce clenched sumo grit teeth mouth (skip on Viking since 3D golden mustache covers mouth!)
-      if (!isViking) {
-        ctx.fillStyle = '#6c181d';
-        ctx.beginPath();
-        ctx.roundRect(220, 246, 72, 30, 10);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(226, 249, 60, 10);
-        ctx.fillRect(226, 263, 60, 10);
-        ctx.strokeStyle = '#3b1012';
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.roundRect(220, 246, 72, 30, 10);
-        ctx.stroke();
-      }
-
-    } else if (state === 'shocked') {
-      // Wide panicked O_O eyes + gasp mouth
-      [leftX, rightX].forEach(ex => {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#1e1512';
-        ctx.lineWidth = 6.0;
-        ctx.stroke();
-
-        ctx.fillStyle = '#1e1512';
-        ctx.beginPath();
-        ctx.arc(ex, eyeY + 2, 8.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      if (!isViking) {
-        ctx.fillStyle = '#7c1a22';
-        ctx.beginPath();
-        ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#3b1012';
-        ctx.lineWidth = 4.5;
-        ctx.stroke();
-      }
-
-    } else if (state === 'falling') {
-      // Dizzy @ @ spiral eyes + scream mouth
-      ctx.strokeStyle = '#1e1512';
-      ctx.lineWidth = 6.0;
-      ctx.lineCap = 'round';
-      [leftX, rightX].forEach(ex => {
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.beginPath();
-        ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.beginPath();
-        for (let a = 0; a < Math.PI * 5.0; a += 0.22) {
-          const r = 1.65 * a;
-          const x = ex + Math.cos(a) * r;
-          const y = eyeY + 2 + Math.sin(a) * r;
-          if (a === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        // Fierce clenched sumo grit teeth mouth (skip on Viking 3D mustache & Ninja 3D face mask!)
+        if (!hideMouth) {
+          ctx.fillStyle = '#6c181d';
+          ctx.beginPath();
+          ctx.roundRect(220, 246, 72, 30, 10);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(226, 249, 60, 10);
+          ctx.fillRect(226, 263, 60, 10);
+          ctx.strokeStyle = '#3b1012';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.roundRect(220, 246, 72, 30, 10);
+          ctx.stroke();
         }
-        ctx.stroke();
-      });
 
-      if (!isViking) {
-        ctx.fillStyle = '#7c1a22';
-        ctx.beginPath();
-        ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#3b1012';
-        ctx.lineWidth = 4.5;
-        ctx.stroke();
-      }
-    }
-  }
+      } else if (state === 'shocked') {
+        // Wide panicked O_O eyes + gasp mouth
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#1e1512';
+          ctx.lineWidth = 6.0;
+          ctx.stroke();
+
+          ctx.fillStyle = '#1e1512';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 2, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+          if (!hideMouth) {
+            ctx.fillStyle = '#7c1a22';
+            ctx.beginPath();
+            ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#3b1012';
+            ctx.lineWidth = 4.5;
+            ctx.stroke();
+          }
+
+        } else if (state === 'falling') {
+          // Dizzy @ @ spiral eyes + scream mouth
+          ctx.strokeStyle = '#1e1512';
+          ctx.lineWidth = 6.0;
+          ctx.lineCap = 'round';
+          [leftX, rightX].forEach(ex => {
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath();
+            ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            for (let a = 0; a < Math.PI * 5.0; a += 0.22) {
+              const r = 1.65 * a;
+              const x = ex + Math.cos(a) * r;
+              const y = eyeY + 2 + Math.sin(a) * r;
+              if (a === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          });
+
+            if (!hideMouth) {
+              ctx.fillStyle = '#7c1a22';
+              ctx.beginPath();
+              ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#3b1012';
+              ctx.lineWidth = 4.5;
+              ctx.stroke();
+            }
+          }
+        }
 
   // 2. Warm Espresso-Chocolate Combed Sumo Hair Texture (Matches CHIBI SUMO #1 matte-satin brown hair)
   static createHairTexture() {
