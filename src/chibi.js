@@ -216,7 +216,11 @@ export class ChibiSumo {
         this.rightBrowBaseRotZ = rig.rightBrow.rotation.z;
       }
       if (rig.faceDecal && rig.faceDecal.isMesh) {
-        this.unityFaceVariant = (this.activeModelId && this.activeModelId.includes('punk')) ? 'punk' : 'default';
+        this.unityFaceVariant = (this.activeModelId && this.activeModelId.includes('punk'))
+          ? 'punk'
+          : (this.activeModelId && this.activeModelId.includes('prince'))
+            ? 'prince'
+            : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,

@@ -47,9 +47,11 @@ export const SUMO_ROSTER = [
     name: 'Charly',
     title: 'Mochi Master',
     personality: 'Elastic Trickster',
-    mawashiColor: 0xffb703, // Golden Honey
-    skinColor: 0xffe5d9,
-    modelId: '04_charly',
+    mawashiColor: 0x2e5aa6, // 11 - Prince Signature Saiyan Royal Blue
+    skinColor: 0xf2bb93,
+    modelId: '11_prince',
+    portraitUrl: './models/thumbs/11_prince.png',
+    preserveOriginalMawashi: true,
     mass: 1.00,
     speed: 1.15,
     aggression: 1.05

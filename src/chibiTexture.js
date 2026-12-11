@@ -443,6 +443,7 @@ export class ChibiTextureFactory {
     const rightX = 338;
     const eyeY = 186;
     const isPunk = faceVariant === 'punk';
+    const isPrince = faceVariant === 'prince';
 
     if (isPunk) {
       // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)
@@ -482,18 +483,18 @@ export class ChibiTextureFactory {
     } else {
       // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners
       [126, 386].forEach(bx => {
-        const grad = ctx.createRadialGradient(bx, 238, 4, bx, 238, 28);
-        grad.addColorStop(0, 'rgba(235, 142, 132, 0.72)');
-        grad.addColorStop(0.7, 'rgba(235, 142, 132, 0.45)');
+        const grad = ctx.createRadialGradient(bx, 236, 4, bx, 236, 28);
+        grad.addColorStop(0, 'rgba(235, 142, 132, 0.68)');
+        grad.addColorStop(0.7, 'rgba(235, 142, 132, 0.42)');
         grad.addColorStop(1, 'rgba(235, 142, 132, 0.0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(bx, 238, 28, 14.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx, 236, 28, 14.5, 0, 0, Math.PI * 2);
         ctx.fill();
       });
     }
 
-    // Helper: Rest mouth (Yokozuna stoic frown OR Punk tough scowl + right-corner dimple tick)
+    // Helper: Rest mouth (Yokozuna stoic frown, Punk tough scowl + dimple tick, or Prince proud Saiyan scowl)
     const drawRestMouth = () => {
       ctx.strokeStyle = '#4b2318';
       ctx.lineWidth = 8.5;
@@ -509,6 +510,11 @@ export class ChibiTextureFactory {
         ctx.beginPath();
         ctx.arc(296, 256, 11, -0.65, 0.65);
         ctx.stroke();
+      } else if (isPrince) {
+        ctx.beginPath();
+        ctx.moveTo(230, 265);
+        ctx.quadraticCurveTo(256, 248, 282, 265);
+        ctx.stroke();
       } else {
         ctx.beginPath();
         ctx.moveTo(224, 267);
@@ -518,19 +524,76 @@ export class ChibiTextureFactory {
     };
 
     if (state === 'normal') {
-      // Exact Chibi Sumo vertical oval dark eyes + crisp upper-left white catchlights
-      [leftX, rightX].forEach(ex => {
-        ctx.fillStyle = '#1e1512';
-        ctx.beginPath();
-        ctx.ellipse(ex, eyeY, 23.5, 30.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+      if (isPrince) {
+        // 11 - PRINCE Fierce Slanted Anime-Chibi Saiyan Eyes (white sclera + bold slanted upper lash + sharp dark vertical pupils!)
+        [
+          { ex: leftX, inward: 1 },
+          { ex: rightX, inward: -1 }
+        ].forEach(({ ex, inward }) => {
+          const halfW = 31;
+          const cyEye = 188;
+          const yOuterTop = cyEye - 16 - inward * (-halfW) * 0.30;
+          const yInnerTop = cyEye - 16 + inward * (halfW) * 0.30;
 
-        // Upper-left white specular highlight on BOTH eyes
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(ex - 7.5, eyeY - 10.5, 7.4, 8.0, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-      });
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ex - halfW, inward > 0 ? yOuterTop : yInnerTop);
+          ctx.lineTo(ex + halfW, inward > 0 ? yInnerTop : yOuterTop);
+          ctx.quadraticCurveTo(ex + halfW, cyEye + 21, ex, cyEye + 23);
+          ctx.quadraticCurveTo(ex - halfW, cyEye + 21, ex - halfW, inward > 0 ? yOuterTop : yInnerTop);
+          ctx.closePath();
+
+          ctx.fillStyle = '#fdfdff';
+          ctx.fill();
+          ctx.clip();
+
+          // Sharp dark vertical Saiyan pupil gazing slightly inward
+          const px = ex + inward * 3.5;
+          const py = cyEye + 3.0;
+          ctx.fillStyle = '#1b1412';
+          ctx.beginPath();
+          ctx.ellipse(px, py, 10.5, 15.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp tiny white catchlight dot
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(px - 3.5, py - 5.0, 3.8, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Crisp lower rim outline
+          ctx.strokeStyle = '#1b1412';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(ex - halfW, cyEye + 14);
+          ctx.quadraticCurveTo(ex, cyEye + 25, ex + halfW, cyEye + 14);
+          ctx.stroke();
+
+          // Bold fierce slanted upper lash line
+          ctx.strokeStyle = '#1b1412';
+          ctx.lineWidth = 8.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ex - halfW - 2, inward > 0 ? yOuterTop : yInnerTop);
+          ctx.lineTo(ex + halfW + 2, inward > 0 ? yInnerTop : yOuterTop);
+          ctx.stroke();
+        });
+      } else {
+        // Exact Chibi Sumo vertical oval dark eyes + crisp upper-left white catchlights
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#1e1512';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 23.5, 30.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Upper-left white specular highlight on BOTH eyes
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 7.5, eyeY - 10.5, 7.4, 8.0, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
 
       drawRestMouth();
 

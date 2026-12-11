@@ -22,6 +22,17 @@
       "targetHeight": 2.67,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "11_prince",
+      "name": "11 - Prince",
+      "rosterId": "sumo_charly",
+      "url": "./models/11_prince.glb",
+      "portraitUrl": "./models/thumbs/11_prince.png",
+      "signatureColor": "#2E5AA6",
+      "targetHeight": 2.93,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }

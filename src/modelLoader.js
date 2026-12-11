@@ -308,13 +308,15 @@ class SumoModelManager {
 
       const meshName = (node.name || '').toLowerCase();
       const isFaceDecal = /facedecal|facecanvas/.test(meshName);
-      node.castShadow = !isFaceDecal;
-      node.receiveShadow = !isFaceDecal;
+      const isGlassLens = /lens|visor|glass/.test(meshName);
+      node.castShadow = !isFaceDecal && !isGlassLens;
+      node.receiveShadow = !isFaceDecal && !isGlassLens;
+      if (isGlassLens) node.renderOrder = 4;
 
-      // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide)
-      const skipOutline = isFaceDecal || /brow|shide|shine|outline/.test(meshName);
+      // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses)
+      const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 
@@ -333,11 +335,28 @@ class SumoModelManager {
           return mc;
         }
 
-        // Warm peach subsurface bounce on skin/body/head materials so low-poly shadows never turn cool grey
+        // Translucent glowing emerald Saiyan Scouter visor glass (FrontSide single-pass keeps eye crystal clear behind lens!)
+        if (isGlassLens || /scouterlens/.test(matName)) {
+          const mc = m.clone();
+          mc.transparent = true;
+          mc.opacity = 0.62;
+          mc.depthWrite = false;
+          mc.side = THREE.FrontSide;
+          if (mc.isMeshStandardMaterial) {
+            mc.emissive = new THREE.Color(0x16a34a);
+            mc.emissiveIntensity = 0.20;
+            mc.roughness = 0.14;
+            mc.metalness = 0.06;
+          }
+          return mc;
+        }
+
+        // Warm peach subsurface bounce on skin/body/head materials (keep minimal on Prince_TorsoSkin so royal navy sleeves stay true blue!)
         if (/skin|headskin|torsoskin|face|torso/.test(matName) && m.isMeshStandardMaterial) {
           const mc = m.clone();
+          const hasDarkSuit = /prince_torsoskin/.test(matName);
           mc.emissive = new THREE.Color(0xd96e46);
-          mc.emissiveIntensity = 0.14;
+          mc.emissiveIntensity = hasDarkSuit ? 0.03 : 0.14;
           return mc;
         }
 
