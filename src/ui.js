@@ -106,11 +106,16 @@ export class UIManager {
       if (isChamp) card.classList.add('selected');
 
       const colorHex = '#' + sumo.mawashiColor.toString(16).padStart(6, '0');
+      const avatarHtml = sumo.portraitUrl
+        ? `<div class="sumo-card-avatar has-portrait" style="background: radial-gradient(circle at 50% 60%, ${colorHex}dd, ${colorHex}55); border-color: ${colorHex};">
+             <img class="hud-portrait-img" src="${sumo.portraitUrl}" alt="${sumo.name}" />
+           </div>`
+        : `<div class="sumo-card-avatar" style="background: ${colorHex};">
+             <span class="sumo-card-topknot"></span>
+           </div>`;
 
       card.innerHTML = `
-        <div class="sumo-card-avatar" style="background: ${colorHex};">
-          <span class="sumo-card-topknot"></span>
-        </div>
+        ${avatarHtml}
         <div class="sumo-card-info">
           <div class="sumo-card-name">${sumo.name} ${isChamp ? '⭐' : ''}</div>
           <div class="sumo-card-stats">

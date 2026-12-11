@@ -49,12 +49,17 @@ export class LandingManager {
       card.id = `landing-card-${sumo.id}`;
 
       const colorHex = '#' + sumo.mawashiColor.toString(16).padStart(6, '0');
+      const avatarHtml = sumo.portraitUrl
+        ? `<div class="card-avatar has-portrait" style="background: radial-gradient(circle at 50% 60%, ${colorHex}dd, ${colorHex}55); border-color: ${colorHex};">
+             <img class="card-portrait-img" src="${sumo.portraitUrl}" alt="${sumo.name}" />
+           </div>`
+        : `<div class="card-avatar" style="background: ${colorHex};">
+             <span class="card-avatar-knot"></span>
+           </div>`;
 
       card.innerHTML = `
         <div class="card-top-row">
-          <div class="card-avatar" style="background: ${colorHex};">
-            <span class="card-avatar-knot"></span>
-          </div>
+          ${avatarHtml}
           <div class="card-meta">
             <h3 class="card-name">${sumo.name}</h3>
             <span class="card-title">${sumo.title}</span>
@@ -212,9 +217,12 @@ export class LandingManager {
       const champ = SUMO_ROSTER.find(s => s.id === this.championId);
       if (champ) {
         const colorHex = '#' + champ.mawashiColor.toString(16).padStart(6, '0');
+        const champAvatar = champ.portraitUrl
+          ? `<span class="champ-avatar has-portrait" style="background: ${colorHex};"><img src="${champ.portraitUrl}" alt="${champ.name}" /></span>`
+          : `<span class="champ-avatar" style="background: ${colorHex};"></span>`;
         this.championBanner.innerHTML = `
           <span class="champ-label">YOUR CHAMPION:</span>
-          <span class="champ-avatar" style="background: ${colorHex};"></span>
+          ${champAvatar}
           <span class="champ-name">${champ.name}</span>
           <span class="champ-title">${champ.title}</span>
         `;

@@ -21,6 +21,10 @@ export class ChibiSumo {
     this.aggression = config.aggression || 1.0;
     this.personality = config.personality || 'Balanced';
     this.isChampion = Boolean(config.isChampion);
+    this.modelId = config.modelId || null;
+    this.portraitUrl = config.portraitUrl || null;
+    this.rosterIndex = config.rosterIndex || 0;
+    this.preserveOriginalMawashi = Boolean(config.preserveOriginalMawashi);
 
     // Subtle cosmetic mass proportions while staying faithful to CHIBI SUMO #1 turnaround sheet
     const massNorm = THREE.MathUtils.clamp((this.mass - 0.85) / 0.65, 0, 1);
@@ -62,6 +66,10 @@ export class ChibiSumo {
     this.bellyMesh = null;
     this.headGroup = new THREE.Group();
     this.headBaseY = 2.21;
+    this.hipsBone = null;
+    this.spineBone = null;
+    this.chestBone = null;
+    this.hipsBaseY = 0;
     this.leftArm = null;
     this.rightArm = null;
     this.leftForeArm = null;
@@ -70,18 +78,34 @@ export class ChibiSumo {
     this.rightHand = null;
     this.leftLeg = null;
     this.rightLeg = null;
+    this.leftShin = null;
+    this.rightShin = null;
+    this.leftLegBaseY = 0;
+    this.rightLegBaseY = 0;
+    this.leftArmBaseZ = -0.01;
+    this.rightArmBaseZ = -0.01;
+    this.leftArmRestRot = new THREE.Euler(-0.26, 0, -0.56);
+    this.rightArmRestRot = new THREE.Euler(-0.26, 0, 0.56);
     this.topknot = null;
     this.topknotBaseRotX = -0.52;
+    this.apronPivot = null;
     this.leftBrow = null;
     this.rightBrow = null;
+    this.leftBrowBaseY = 2.21 + 0.146;
+    this.rightBrowBaseY = 2.21 + 0.146;
+    this.leftBrowBaseRotZ = -0.21;
+    this.rightBrowBaseRotZ = 0.21;
     this.auraMesh = null;
     this.auraRingMesh = null;
     this.faceMesh = null;
     this.faceTextureObj = null;
+    this.unityFaceCanvasObj = null;
     this.sweatDrop = null;
     this.championRingMesh = null;
     this.contactShadowMesh = null;
     this.isCustomModel = false;
+    this.isSkinnedRig = false;
+    this.activeModelId = null;
     this.mixer = null;
 
     // Harmonic spring for squishy belly bounces
@@ -133,11 +157,76 @@ export class ChibiSumo {
     // Shared Combat Aura Halos & Edge-Teetering Sweat Drop
     this.buildCombatFX();
 
-    // 2. Plug-and-Play Custom .glb Model Override (if public/models/chibi-sumo.glb is present)
-    const customInstance = SumoModelLoader.createInstance(this.mawashiColor);
+    // 2. Unity-Authored Skinned Multi-Character .glb Model Loader (e.g., public/models/01_yokozuna.glb)
+    const customInstance = SumoModelLoader.createInstance(this.mawashiColor, {
+      modelId: this.modelId,
+      rosterIndex: this.rosterIndex,
+      preserveOriginalMawashi: this.preserveOriginalMawashi
+    });
     if (customInstance) {
       this.isCustomModel = true;
+      this.activeModelId = customInstance.modelId;
+      if (customInstance.portraitUrl) this.portraitUrl = customInstance.portraitUrl;
       this.bodyGroup.add(customInstance.modelGroup);
+
+      // Bind full 12-bone Unity glTF skeleton + rigid props + reactive FaceDecal mesh
+      const rig = customInstance.rig || {};
+      if (rig.hips) {
+        this.hipsBone = rig.hips;
+        this.hipsBaseY = rig.hips.position.y;
+        this.isSkinnedRig = true;
+      }
+      if (rig.spine) this.spineBone = rig.spine;
+      if (rig.chest) this.chestBone = rig.chest;
+      if (rig.head) this.headGroup = rig.head;
+      if (rig.topknot) {
+        this.topknot = rig.topknot;
+        this.topknotBaseRotX = rig.topknot.rotation.x;
+      }
+      if (rig.leftUpperArm) {
+        this.leftArm = rig.leftUpperArm;
+        this.leftArmBaseZ = rig.leftUpperArm.position.z;
+        this.leftArmRestRot.copy(rig.leftUpperArm.rotation);
+      }
+      if (rig.leftForeArm) this.leftForeArm = rig.leftForeArm;
+      if (rig.rightUpperArm) {
+        this.rightArm = rig.rightUpperArm;
+        this.rightArmBaseZ = rig.rightUpperArm.position.z;
+        this.rightArmRestRot.copy(rig.rightUpperArm.rotation);
+      }
+      if (rig.rightForeArm) this.rightForeArm = rig.rightForeArm;
+      if (rig.leftThigh) {
+        this.leftLeg = rig.leftThigh;
+        this.leftLegBaseY = rig.leftThigh.position.y;
+      }
+      if (rig.leftShin) this.leftShin = rig.leftShin;
+      if (rig.rightThigh) {
+        this.rightLeg = rig.rightThigh;
+        this.rightLegBaseY = rig.rightThigh.position.y;
+      }
+      if (rig.rightShin) this.rightShin = rig.rightShin;
+      if (rig.apron) this.apronPivot = rig.apron;
+      if (rig.leftBrow && rig.rightBrow) {
+        this.leftBrow = rig.leftBrow;
+        this.rightBrow = rig.rightBrow;
+        this.leftBrowBaseY = rig.leftBrow.position.y;
+        this.rightBrowBaseY = rig.rightBrow.position.y;
+        this.leftBrowBaseRotZ = rig.leftBrow.rotation.z;
+        this.rightBrowBaseRotZ = rig.rightBrow.rotation.z;
+      }
+      if (rig.faceDecal && rig.faceDecal.isMesh) {
+        this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal');
+        const mat = new THREE.MeshBasicMaterial({
+          map: this.unityFaceCanvasObj.texture,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2
+        });
+        rig.faceDecal.material = mat;
+        this.faceMesh = rig.faceDecal;
+      }
+
       if (customInstance.animations && customInstance.animations.length > 0) {
         this.mixer = new THREE.AnimationMixer(customInstance.modelGroup);
         const action = this.mixer.clipAction(customInstance.animations[0]);
@@ -921,17 +1010,49 @@ export class ChibiSumo {
     this.bodyGroup.add(this.sweatDrop);
   }
 
-  // Toggle between exact orthographic reference T-pose (for turnaround inspection) and natural sumo ready stance
+  // Toggle between exact orthographic reference A-pose (for turnaround inspection) and natural sumo ready stance
   setTPose(enabled = true) {
     this.inTPose = Boolean(enabled);
     if (!this.leftArm || !this.rightArm) return;
     if (this.inTPose) {
-      this.leftArm.rotation.set(0, 0, -1.48);
-      this.rightArm.rotation.set(0, 0, 1.48);
-      if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
-      if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
-      if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
-      if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
+      if (this.isCustomModel) {
+        if (this.hipsBone) {
+          this.hipsBone.position.y = this.hipsBaseY;
+          this.hipsBone.rotation.set(0, 0, 0);
+        }
+        if (this.spineBone) this.spineBone.rotation.set(0, 0, 0);
+        if (this.chestBone) this.chestBone.rotation.set(0, 0, 0);
+        if (this.headGroup) this.headGroup.rotation.set(0, 0, 0);
+        this.leftArm.rotation.copy(this.leftArmRestRot);
+        this.rightArm.rotation.copy(this.rightArmRestRot);
+        this.leftArm.position.z = this.leftArmBaseZ;
+        this.rightArm.position.z = this.rightArmBaseZ;
+        if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
+        if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+        if (this.leftLeg) {
+          this.leftLeg.position.y = this.leftLegBaseY;
+          this.leftLeg.rotation.set(0, 0, 0);
+        }
+        if (this.rightLeg) {
+          this.rightLeg.position.y = this.rightLegBaseY;
+          this.rightLeg.rotation.set(0, 0, 0);
+        }
+        if (this.leftShin) this.leftShin.rotation.set(0, 0, 0);
+        if (this.rightShin) this.rightShin.rotation.set(0, 0, 0);
+        if (this.topknot) {
+          this.topknot.rotation.x = this.topknotBaseRotX;
+          this.topknot.rotation.z = 0;
+        }
+        if (this.apronPivot) this.apronPivot.rotation.set(0, 0, 0);
+        this.drawFace('normal');
+      } else {
+        this.leftArm.rotation.set(0, 0, -1.48);
+        this.rightArm.rotation.set(0, 0, 1.48);
+        if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
+        if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+        if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
+        if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
+      }
       this.bodyGroup.rotation.set(0, 0, 0);
       this.bodyGroup.position.set(0, 0, 0);
     } else {
@@ -941,6 +1062,13 @@ export class ChibiSumo {
 
   applyDefaultArmStance() {
     if (!this.leftArm || !this.rightArm) return;
+    if (this.isCustomModel) {
+      this.leftArm.rotation.copy(this.leftArmRestRot);
+      this.rightArm.rotation.copy(this.rightArmRestRot);
+      if (this.leftForeArm) this.leftForeArm.rotation.set(0, -0.35, 0);
+      if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0.35, 0);
+      return;
+    }
     this.leftArm.rotation.set(-0.26, 0, -0.56);
     this.rightArm.rotation.set(-0.26, 0, 0.56);
     if (this.leftForeArm) this.leftForeArm.rotation.set(-0.48, 0, 0.24);
@@ -951,31 +1079,30 @@ export class ChibiSumo {
 
   sync3DBrows(state) {
     if (!this.leftBrow || !this.rightBrow) return;
-    const hy = this.headBaseY;
     if (state === 'falling') {
       this.leftBrow.visible = false;
       this.rightBrow.visible = false;
     } else if (state === 'shocked') {
       this.leftBrow.visible = true;
       this.rightBrow.visible = true;
-      this.leftBrow.position.y = hy + 0.195;
-      this.rightBrow.position.y = hy + 0.195;
-      this.leftBrow.rotation.z = 0.10;
-      this.rightBrow.rotation.z = -0.10;
+      this.leftBrow.position.y = this.leftBrowBaseY + 0.045;
+      this.rightBrow.position.y = this.rightBrowBaseY + 0.045;
+      this.leftBrow.rotation.z = this.leftBrowBaseRotZ * -0.45;
+      this.rightBrow.rotation.z = this.rightBrowBaseRotZ * -0.45;
     } else if (state === 'charging' || state === 'slap') {
       this.leftBrow.visible = true;
       this.rightBrow.visible = true;
-      this.leftBrow.position.y = hy + 0.135;
-      this.rightBrow.position.y = hy + 0.135;
-      this.leftBrow.rotation.z = -0.32;
-      this.rightBrow.rotation.z = 0.32;
+      this.leftBrow.position.y = this.leftBrowBaseY - 0.015;
+      this.rightBrow.position.y = this.rightBrowBaseY - 0.015;
+      this.leftBrow.rotation.z = this.leftBrowBaseRotZ * 1.45;
+      this.rightBrow.rotation.z = this.rightBrowBaseRotZ * 1.45;
     } else {
       this.leftBrow.visible = true;
       this.rightBrow.visible = true;
-      this.leftBrow.position.y = hy + 0.146;
-      this.rightBrow.position.y = hy + 0.146;
-      this.leftBrow.rotation.z = -0.21;
-      this.rightBrow.rotation.z = 0.21;
+      this.leftBrow.position.y = this.leftBrowBaseY;
+      this.rightBrow.position.y = this.rightBrowBaseY;
+      this.leftBrow.rotation.z = this.leftBrowBaseRotZ;
+      this.rightBrow.rotation.z = this.rightBrowBaseRotZ;
     }
   }
 
@@ -983,7 +1110,10 @@ export class ChibiSumo {
     if (this.currentFaceState === state) return;
     this.currentFaceState = state;
     this.sync3DBrows(state);
-    if (this.faceTextureObj && this.faceTextureObj.ctx) {
+    if (this.unityFaceCanvasObj && this.unityFaceCanvasObj.ctx) {
+      ChibiTextureFactory.renderUnityFaceDecal(this.unityFaceCanvasObj.ctx, state);
+      this.unityFaceCanvasObj.texture.needsUpdate = true;
+    } else if (this.faceTextureObj && this.faceTextureObj.ctx) {
       ChibiTextureFactory.renderFaceOnCanvas(this.faceTextureObj.ctx, state, this.traitVariant);
       this.faceTextureObj.texture.needsUpdate = true;
     }
@@ -1137,38 +1267,63 @@ export class ChibiSumo {
       this.bodyGroup.position.x = 0;
     }
 
-    // 7. Waddling vs. Sumo Idle Breathing Stance
+    // 7. Waddling vs. Sumo Idle Breathing Stance (Full Skinned Bone Bending!)
     const speedMagnitude = Math.sqrt(this.vel.x * this.vel.x + this.vel.z * this.vel.z);
     if (speedMagnitude > 0.2 && !this.isTeetering) {
       this.waddleCycle += speedMagnitude * dt * 7.5;
+      const sinW = Math.sin(this.waddleCycle);
+      const cosW = Math.cos(this.waddleCycle);
 
-      this.bodyGroup.rotation.z = Math.sin(this.waddleCycle) * 0.13;
-      this.bodyGroup.rotation.y = Math.cos(this.waddleCycle) * 0.08;
+      this.bodyGroup.rotation.z = sinW * 0.11;
+      this.bodyGroup.rotation.y = cosW * 0.08;
       if (!this.isCharging) {
-        this.bodyGroup.rotation.x = this.isDashing ? 0.22 : 0.08;
-        this.bodyGroup.position.y = Math.abs(Math.sin(this.waddleCycle)) * 0.05;
+        this.bodyGroup.rotation.x = this.isDashing ? 0.18 : 0.06;
+        this.bodyGroup.position.y = Math.abs(sinW) * 0.045;
       }
 
-      if (this.leftLeg && this.rightLeg) {
-        this.leftLeg.position.y = Math.max(0, Math.sin(this.waddleCycle)) * 0.18;
-        this.rightLeg.position.y = Math.max(0, -Math.sin(this.waddleCycle)) * 0.18;
+      if (this.isSkinnedRig) {
+        // Real bending thighs, knees, spine & hips on the seamless skinned body!
+        if (this.spineBone) {
+          this.spineBone.rotation.x = this.isDashing ? 0.16 : 0.07;
+          this.spineBone.rotation.z = sinW * 0.08;
+        }
+        if (this.hipsBone) {
+          this.hipsBone.position.y = this.hipsBaseY - (this.isCharging ? 0.12 * this.chargeAmount : 0);
+        }
+        if (this.leftLeg && this.rightLeg) {
+          const lLift = Math.max(0, sinW);
+          const rLift = Math.max(0, -sinW);
+          // Thigh swings forward (-X), shin bends backward (+X) like a real sumo stomp!
+          this.leftLeg.rotation.x = -lLift * 0.52 + rLift * 0.14;
+          this.rightLeg.rotation.x = -rLift * 0.52 + lLift * 0.14;
+          if (this.leftShin) this.leftShin.rotation.x = lLift * 0.62;
+          if (this.rightShin) this.rightShin.rotation.x = rLift * 0.62;
+        }
+      } else if (this.leftLeg && this.rightLeg) {
+        this.leftLeg.position.y = this.leftLegBaseY + Math.max(0, sinW) * 0.14;
+        this.rightLeg.position.y = this.rightLegBaseY + Math.max(0, -sinW) * 0.14;
       }
 
       if (this.topknot) {
-        this.topknot.rotation.z = -Math.sin(this.waddleCycle) * 0.18;
+        this.topknot.rotation.z = -sinW * 0.16;
         this.topknot.rotation.x = this.topknotBaseRotX + Math.cos(this.waddleCycle * 2) * 0.08;
       }
 
-      if (Math.sin(this.waddleCycle) > 0.95 && this.particles && Math.random() < 0.3) {
+      if (this.apronPivot) {
+        this.apronPivot.rotation.x = -0.14 - Math.abs(sinW) * 0.16;
+        this.apronPivot.rotation.z = sinW * 0.10;
+      }
+
+      if (sinW > 0.95 && this.particles && Math.random() < 0.3) {
         this.particles.emitDustPuff(this.pos);
       }
     } else if (!this.isTeetering) {
       const breath = Math.sin(elapsedTime * 3.0 + this.idlePhase);
-      this.bodyGroup.rotation.z = Math.sin(elapsedTime * 1.5 + this.idlePhase) * 0.02;
-      this.bodyGroup.rotation.y = Math.cos(elapsedTime * 1.3 + this.idlePhase) * 0.025;
+      this.bodyGroup.rotation.z = Math.sin(elapsedTime * 1.5 + this.idlePhase) * 0.018;
+      this.bodyGroup.rotation.y = Math.cos(elapsedTime * 1.3 + this.idlePhase) * 0.022;
       if (!this.isCharging) {
-        this.bodyGroup.rotation.x = 0.02 + breath * 0.015;
-        this.bodyGroup.position.y = (breath - 1) * 0.018;
+        this.bodyGroup.rotation.x = 0.02 + breath * 0.014;
+        this.bodyGroup.position.y = (breath - 1) * 0.016;
       }
 
       if (this.bellyMesh) {
@@ -1176,18 +1331,37 @@ export class ChibiSumo {
         this.bellyMesh.scale.set(bPulse, 1.0 - breath * 0.008, bPulse);
       }
 
-      if (this.leftLeg && this.rightLeg) {
-        this.leftLeg.position.y = 0;
-        this.rightLeg.position.y = 0;
+      if (this.isSkinnedRig) {
+        const crouch = this.isCharging ? this.chargeAmount : 0;
+        if (this.hipsBone) this.hipsBone.position.y = this.hipsBaseY - crouch * 0.14;
+        if (this.spineBone) {
+          this.spineBone.rotation.x = 0.02 + breath * 0.025 + crouch * 0.22;
+          this.spineBone.rotation.z = 0;
+        }
+        if (this.chestBone) this.chestBone.rotation.x = breath * 0.02;
+        if (this.leftLeg && this.rightLeg) {
+          this.leftLeg.rotation.x = -crouch * 0.38;
+          this.rightLeg.rotation.x = -crouch * 0.38;
+          if (this.leftShin) this.leftShin.rotation.x = crouch * 0.56;
+          if (this.rightShin) this.rightShin.rotation.x = crouch * 0.56;
+        }
+      } else if (this.leftLeg && this.rightLeg) {
+        this.leftLeg.position.y = this.leftLegBaseY;
+        this.rightLeg.position.y = this.rightLegBaseY;
       }
 
       if (this.topknot) {
         this.topknot.rotation.z = Math.sin(elapsedTime * 2.0 + this.idlePhase) * 0.03;
         this.topknot.rotation.x = this.topknotBaseRotX + breath * 0.03;
       }
+
+      if (this.apronPivot) {
+        this.apronPivot.rotation.x = -0.02 + breath * 0.03;
+        this.apronPivot.rotation.z = Math.sin(elapsedTime * 1.8 + this.idlePhase) * 0.025;
+      }
     }
 
-    // 8. Harite Open-Palm Thrust Slap Animation
+    // 8. Harite Open-Palm Thrust Slap & Sumo Guard Arm Bone Animation
     if (this.leftArm && this.rightArm) {
       if (this.slapTimer > 0) {
         this.slapTimer -= dt;
@@ -1197,20 +1371,41 @@ export class ChibiSumo {
         const slapPhase = Math.sin(elapsedTime * 30);
         const lThrust = Math.max(0, slapPhase);
         const rThrust = Math.max(0, -slapPhase);
-        this.leftArm.position.z = -0.01 + lThrust * 0.34;
-        this.rightArm.position.z = -0.01 + rThrust * 0.34;
-        if (!this.isTeetering) {
-          this.leftArm.rotation.x = -0.55 - lThrust * 0.65;
-          this.rightArm.rotation.x = -0.55 - rThrust * 0.65;
+
+        if (this.isSkinnedRig) {
+          // Smooth shoulder drive + crisp elbow snap (keeps seamless deltoid fold clean!)
+          this.leftArm.rotation.x = -0.20 - lThrust * 0.32;
+          this.rightArm.rotation.x = -0.20 - rThrust * 0.32;
+          this.leftArm.rotation.y = -0.28 - lThrust * 0.34;
+          this.rightArm.rotation.y = 0.28 + rThrust * 0.34;
+          if (this.leftForeArm) this.leftForeArm.rotation.y = -0.42 + lThrust * 0.38;
+          if (this.rightForeArm) this.rightForeArm.rotation.y = 0.42 - rThrust * 0.38;
+        } else {
+          this.leftArm.position.z = this.leftArmBaseZ + lThrust * 0.28;
+          this.rightArm.position.z = this.rightArmBaseZ + rThrust * 0.28;
+          if (!this.isTeetering) {
+            this.leftArm.rotation.x = -0.55 - lThrust * 0.65;
+            this.rightArm.rotation.x = -0.55 - rThrust * 0.65;
+          }
         }
       } else {
-        this.leftArm.position.z = -0.01;
-        this.rightArm.position.z = -0.01;
+        this.leftArm.position.z = this.leftArmBaseZ;
+        this.rightArm.position.z = this.rightArmBaseZ;
         if (!this.isTeetering) {
           const guardSway = Math.sin(elapsedTime * 3.0 + this.idlePhase) * 0.05;
-          const baseForward = this.isDashing ? -0.82 : -0.26;
-          this.leftArm.rotation.x = baseForward + guardSway;
-          this.rightArm.rotation.x = baseForward - guardSway;
+          if (this.isSkinnedRig) {
+            const forwardReach = this.isDashing ? 0.58 : (this.isCharging ? 0.40 * this.chargeAmount : 0.22);
+            this.leftArm.rotation.x = -forwardReach * 0.45 + guardSway;
+            this.rightArm.rotation.x = -forwardReach * 0.45 - guardSway;
+            this.leftArm.rotation.y = -forwardReach;
+            this.rightArm.rotation.y = forwardReach;
+            if (this.leftForeArm) this.leftForeArm.rotation.y = -0.38 - guardSway;
+            if (this.rightForeArm) this.rightForeArm.rotation.y = 0.38 - guardSway;
+          } else {
+            const baseForward = this.isDashing ? -0.78 : (this.isCustomModel ? -0.18 : -0.26);
+            this.leftArm.rotation.x = baseForward + guardSway;
+            this.rightArm.rotation.x = baseForward - guardSway;
+          }
         }
       }
     }

@@ -1,0 +1,16 @@
+{
+  "defaultModelId": "01_yokozuna",
+  "characters": [
+    {
+      "id": "01_yokozuna",
+      "name": "01 - Yokozuna",
+      "rosterId": "sumo_ross",
+      "url": "./models/01_yokozuna.glb",
+      "portraitUrl": "./models/thumbs/01_yokozuna.png",
+      "signatureColor": "#70499B",
+      "targetHeight": 2.68,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    }
+  ]
+}

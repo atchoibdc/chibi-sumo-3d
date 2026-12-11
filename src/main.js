@@ -190,9 +190,9 @@ class GameApp {
       }
     });
 
-    // Optional plug-and-play custom .glb probe (falls back silently to 1:1 procedural sculpt)
+    // Load Unity-exported character .glb manifest (e.g., 01_yokozuna.glb + future 02, 03... slots)
     this.modelLoader = SumoModelLoader;
-    SumoModelLoader.loadOptionalCustomModel().then(loaded => {
+    SumoModelLoader.loadCharacterModels().then(loaded => {
       if (loaded) {
         if (this.matchActive) {
           this.startNewMatch();
@@ -245,6 +245,7 @@ class GameApp {
         this.scene,
         {
           ...config,
+          rosterIndex: idx,
           x,
           z,
           angle: facingAngle,
@@ -282,6 +283,7 @@ class GameApp {
         this.scene,
         {
           ...config,
+          rosterIndex: idx,
           x,
           z,
           angle: facingAngle,

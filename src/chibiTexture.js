@@ -418,6 +418,193 @@ export class ChibiTextureFactory {
     }
   }
 
+  // 1B. Crisp Reactive Face Decal Canvas for Unity-Authored GLB Characters (512x384, flipY=false glTF UV)
+  // Displays 100% exact 01 - YOKOZUNA reference face at rest ('normal') and swaps cleanly for combat reactions!
+  static createUnityFaceDecalTexture(state = 'normal') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 384;
+    const ctx = canvas.getContext('2d');
+    this.renderUnityFaceDecal(ctx, state);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false; // Matches glTF TEXCOORD_0 (v=0 at top of canvas)
+    texture.anisotropy = 4;
+    return { canvas, ctx, texture };
+  }
+
+  static renderUnityFaceDecal(ctx, state = 'normal') {
+    const W = 512;
+    const H = 384;
+    ctx.clearRect(0, 0, W, H);
+
+    const leftX = 174;
+    const rightX = 338;
+    const eyeY = 186;
+
+    // 1. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners
+    [126, 386].forEach(bx => {
+      const grad = ctx.createRadialGradient(bx, 238, 4, bx, 238, 28);
+      grad.addColorStop(0, 'rgba(235, 142, 132, 0.72)');
+      grad.addColorStop(0.7, 'rgba(235, 142, 132, 0.45)');
+      grad.addColorStop(1, 'rgba(235, 142, 132, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(bx, 238, 28, 14.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Helper: Crisp stoic downturned frown arc (exact 01 - YOKOZUNA mouth!)
+    const drawStoicFrown = () => {
+      ctx.strokeStyle = '#4b2318';
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(224, 267);
+      ctx.quadraticCurveTo(256, 246, 288, 267);
+      ctx.stroke();
+    };
+
+    if (state === 'normal') {
+      // Exact 01 - YOKOZUNA vertical oval dark eyes + crisp upper-left white catchlights
+      [leftX, rightX].forEach(ex => {
+        ctx.fillStyle = '#1e1512';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 23.5, 30.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Upper-left white specular highlight on BOTH eyes
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex - 7.5, eyeY - 10.5, 7.4, 8.0, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawStoicFrown();
+
+    } else if (state === 'blink') {
+      ctx.strokeStyle = '#1e1512';
+      ctx.lineWidth = 9.0;
+      ctx.lineCap = 'round';
+      [leftX, rightX].forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex, eyeY - 4, 22, Math.PI * 0.14, Math.PI * 0.86);
+        ctx.stroke();
+      });
+      drawStoicFrown();
+
+    } else if (state === 'charging' || state === 'slap') {
+      if (state === 'slap') {
+        // Energetic > < strike eyes
+        ctx.strokeStyle = '#1e1512';
+        ctx.lineWidth = 10.0;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(leftX - 20, eyeY - 16);
+        ctx.lineTo(leftX + 16, eyeY + 2);
+        ctx.lineTo(leftX - 20, eyeY + 20);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(rightX + 20, eyeY - 16);
+        ctx.lineTo(rightX - 16, eyeY + 2);
+        ctx.lineTo(rightX + 20, eyeY + 20);
+        ctx.stroke();
+      } else {
+        // Intense narrowed power eyes with fiery amber glint
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#1e1512';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 3, 25, 19, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#ffb703';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 4, 10, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 7, eyeY - 3, 6.0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Fierce clenched sumo grit teeth mouth
+      ctx.fillStyle = '#6c181d';
+      ctx.beginPath();
+      ctx.roundRect(220, 246, 72, 30, 10);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(226, 249, 60, 10);
+      ctx.fillRect(226, 263, 60, 10);
+      ctx.strokeStyle = '#3b1012';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.roundRect(220, 246, 72, 30, 10);
+      ctx.stroke();
+
+    } else if (state === 'shocked') {
+      // Wide panicked O_O eyes + gasp mouth
+      [leftX, rightX].forEach(ex => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1e1512';
+        ctx.lineWidth = 6.0;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e1512';
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 2, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#7c1a22';
+      ctx.beginPath();
+      ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b1012';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+    } else if (state === 'falling') {
+      // Dizzy @ @ spiral eyes + scream mouth
+      ctx.strokeStyle = '#1e1512';
+      ctx.lineWidth = 6.0;
+      ctx.lineCap = 'round';
+      [leftX, rightX].forEach(ex => {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 2, 27, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5.0; a += 0.22) {
+          const r = 1.65 * a;
+          const x = ex + Math.cos(a) * r;
+          const y = eyeY + 2 + Math.sin(a) * r;
+          if (a === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#7c1a22';
+      ctx.beginPath();
+      ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b1012';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+    }
+  }
+
   // 2. Warm Espresso-Chocolate Combed Sumo Hair Texture (Matches CHIBI SUMO #1 matte-satin brown hair)
   static createHairTexture() {
     if (this._hairTex) return this._hairTex;

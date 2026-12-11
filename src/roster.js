@@ -7,8 +7,11 @@ export const SUMO_ROSTER = [
     name: 'Ross',
     title: 'The Iron Wall',
     personality: 'Super Heavy Tank',
-    mawashiColor: 0xd90429, // Crimson Red
-    skinColor: 0xffcbb2,
+    mawashiColor: 0x70499b, // 01 - Yokozuna Signature Royal Plum Purple
+    skinColor: 0xf2bb93,
+    modelId: '01_yokozuna',
+    portraitUrl: './models/thumbs/01_yokozuna.png',
+    preserveOriginalMawashi: true,
     mass: 1.45,
     speed: 0.85,
     aggression: 1.10
@@ -20,6 +23,7 @@ export const SUMO_ROSTER = [
     personality: 'Speed Demon',
     mawashiColor: 0x0077b6, // Royal Ocean Blue
     skinColor: 0xffdfba,
+    modelId: '02_lew',
     mass: 0.88,
     speed: 1.35,
     aggression: 1.25
@@ -31,6 +35,7 @@ export const SUMO_ROSTER = [
     personality: 'Balanced Powerhouse',
     mawashiColor: 0x2b9348, // Emerald Green
     skinColor: 0xffd1b3,
+    modelId: '03_rr',
     mass: 1.20,
     speed: 1.10,
     aggression: 1.30
@@ -42,6 +47,7 @@ export const SUMO_ROSTER = [
     personality: 'Elastic Trickster',
     mawashiColor: 0xffb703, // Golden Honey
     skinColor: 0xffe5d9,
+    modelId: '04_charly',
     mass: 1.00,
     speed: 1.15,
     aggression: 1.05
@@ -51,8 +57,9 @@ export const SUMO_ROSTER = [
     name: 'Roel',
     title: 'The Ring Tactician',
     personality: 'Center Strategist',
-    mawashiColor: 0x7209b7, // Royal Purple
+    mawashiColor: 0xd90429, // Crimson Red
     skinColor: 0xffc4b8,
+    modelId: '05_roel',
     mass: 1.10,
     speed: 1.00,
     aggression: 0.95
@@ -64,6 +71,7 @@ export const SUMO_ROSTER = [
     personality: 'Relentless Berserker',
     mawashiColor: 0xf72585, // Neon Magenta
     skinColor: 0xfed0bb,
+    modelId: '06_philip',
     mass: 1.15,
     speed: 1.20,
     aggression: 1.45
@@ -75,6 +83,7 @@ export const SUMO_ROSTER = [
     personality: 'Linear Pusher',
     mawashiColor: 0x212529, // Midnight Black
     skinColor: 0xe8b298,
+    modelId: '07_junnie',
     mass: 1.40,
     speed: 0.90,
     aggression: 1.20
@@ -86,6 +95,7 @@ export const SUMO_ROSTER = [
     personality: 'Agile Flanker',
     mawashiColor: 0x4cc9f0, // Electric Cyan
     skinColor: 0xffdab9,
+    modelId: '08_xtian',
     mass: 0.95,
     speed: 1.25,
     aggression: 1.10
@@ -97,6 +107,7 @@ export const SUMO_ROSTER = [
     personality: 'Crushing Heavyweight',
     mawashiColor: 0xfb8500, // Deep Tangerine
     skinColor: 0xffcbb2,
+    modelId: '09_james',
     mass: 1.35,
     speed: 0.95,
     aggression: 1.15
@@ -108,6 +119,7 @@ export const SUMO_ROSTER = [
     personality: 'Spinning Shover',
     mawashiColor: 0x06d6a0, // Jade Mint
     skinColor: 0xffe0c8,
+    modelId: '10_george',
     mass: 1.05,
     speed: 1.18,
     aggression: 1.22
@@ -119,6 +131,7 @@ export const SUMO_ROSTER = [
     personality: 'Veteran Balance',
     mawashiColor: 0x800f2f, // Deep Burgundy
     skinColor: 0xffc4b8,
+    modelId: '11_peter',
     mass: 1.15,
     speed: 1.05,
     aggression: 1.00
@@ -130,6 +143,7 @@ export const SUMO_ROSTER = [
     personality: 'Relentless Power',
     mawashiColor: 0xe0a96d, // Warm Sunburst Bronze
     skinColor: 0xffd5c2,
+    modelId: '12_franz',
     mass: 1.30,
     speed: 1.12,
     aggression: 1.28
@@ -141,6 +155,7 @@ export const SUMO_ROSTER = [
     personality: 'Dynamic Striker',
     mawashiColor: 0x3a0ca3, // Cobalt Indigo
     skinColor: 0xffdfba,
+    modelId: '13_lowe',
     mass: 1.18,
     speed: 1.22,
     aggression: 1.32

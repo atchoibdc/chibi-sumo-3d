@@ -220,13 +220,34 @@ html, body {
 }
 
 .card-avatar {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   position: relative;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.card-avatar.has-portrait,
+.sumo-card-avatar.has-portrait,
+.champ-avatar.has-portrait {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-width: 2px;
+}
+
+.card-portrait-img,
+.hud-portrait-img,
+.champ-avatar.has-portrait img {
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  object-position: center 20%;
+  pointer-events: none;
+  display: block;
 }
 
 .card-avatar-knot {
