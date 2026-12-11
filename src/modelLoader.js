@@ -364,10 +364,10 @@ class SumoModelManager {
         }
 
         // Warm peach subsurface bounce on skin/body/head materials (keep balanced on dark-clothed torso/hood atlases!)
-        if (/skin|headskin|torsoskin|face|torso/.test(matName) && m.isMeshStandardMaterial) {
+        if (/skin|headskin|torsoskin|face|torso|leotardbody/.test(matName) && m.isMeshStandardMaterial) {
           const mc = m.clone();
           const hasDarkSuit = /prince_torsoskin|ninja_torsoskin|ninja_headskin/.test(matName);
-          const hasDarkBreeches = /viking_torsoskin/.test(matName);
+          const hasDarkBreeches = /viking_torsoskin|tutu_leotardbody/.test(matName);
           mc.emissive = new THREE.Color(0xd96e46);
           mc.emissiveIntensity = hasDarkSuit ? 0.03 : (hasDarkBreeches ? 0.08 : 0.14);
           return mc;
