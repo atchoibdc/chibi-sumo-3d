@@ -439,14 +439,15 @@ export class ChibiTextureFactory {
     const H = 384;
     ctx.clearRect(0, 0, W, H);
 
-    const leftX = 174;
-    const rightX = 338;
-    const eyeY = 186;
     const isPunk = faceVariant === 'punk';
     const isPrince = faceVariant === 'prince';
     const isViking = faceVariant === 'viking';
     const isNinja = faceVariant === 'ninja';
-    const hideMouth = isViking || isNinja;
+    const isBeast = faceVariant === 'beast';
+    const leftX = isBeast ? 160 : 174;
+    const rightX = isBeast ? 352 : 338;
+    const eyeY = isBeast ? 146 : 186;
+    const hideMouth = isViking || isNinja || isBeast;
 
     if (isPunk) {
       // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)
@@ -483,8 +484,8 @@ export class ChibiTextureFactory {
         });
       });
       ctx.restore();
-    } else if (!isNinja) {
-      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners (omitted on masked Ninja!)
+    } else if (!isNinja && !isBeast) {
+      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners (omitted on masked Ninja & furry Beast!)
       [126, 386].forEach(bx => {
         const grad = ctx.createRadialGradient(bx, 236, 4, bx, 236, 28);
         grad.addColorStop(0, 'rgba(235, 142, 132, 0.68)');
@@ -607,6 +608,19 @@ export class ChibiTextureFactory {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.ellipse(ex - 7.0, eyeY - 9.5, 6.8, 7.2, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (isBeast) {
+        // 07 - BEAST Cute Soulful Round Dark-Espresso Bear Eyes cleanly above & flanking the protruding 3D tan snout!
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#1e1410';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 21.5, 23.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 6.8, eyeY - 7.8, 6.8, 7.2, -0.15, 0, Math.PI * 2);
           ctx.fill();
         });
       } else {

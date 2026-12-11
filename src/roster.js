@@ -101,9 +101,11 @@ export const SUMO_ROSTER = [
     name: 'XTian',
     title: 'Counter Striker',
     personality: 'Agile Flanker',
-    mawashiColor: 0x4cc9f0, // Electric Cyan
-    skinColor: 0xffdab9,
-    modelId: '08_xtian',
+    mawashiColor: 0xb56b3a, // 07 - Beast Signature Grizzly Chestnut-Bronze
+    skinColor: 0x9f6741,
+    modelId: '07_beast',
+    portraitUrl: './models/thumbs/07_beast.png',
+    preserveOriginalMawashi: true,
     mass: 0.95,
     speed: 1.25,
     aggression: 1.10

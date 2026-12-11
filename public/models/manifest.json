@@ -24,6 +24,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "07_beast",
+      "name": "07 - Beast",
+      "rosterId": "sumo_xtian",
+      "url": "./models/07_beast.glb",
+      "portraitUrl": "./models/thumbs/07_beast.png",
+      "signatureColor": "#B56B3A",
+      "targetHeight": 2.66,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "08_ninja",
       "name": "08 - Ninja",
       "rosterId": "sumo_junnie",
