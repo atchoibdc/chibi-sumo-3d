@@ -77,6 +77,17 @@
       "targetHeight": 2.77,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "13_tutu",
+      "name": "13 - Tutu",
+      "rosterId": "sumo_philip",
+      "url": "./models/13_tutu.glb",
+      "portraitUrl": "./models/thumbs/13_tutu.png",
+      "signatureColor": "#F28FB4",
+      "targetHeight": 2.57,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }

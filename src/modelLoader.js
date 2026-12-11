@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const CUSTOM_MODEL_CONFIG = {
   manifestUrl: './models/manifest.json',
@@ -98,7 +99,7 @@ class SumoModelManager {
   }
 
   // Loads all Unity-exported character .glb files listed in ./models/manifest.json
-  async loadCharacterModels() {
+  async loadCharacterModels(onProgress = null) {
     if (this.loadPromise) return this.loadPromise;
 
     this.loadPromise = (async () => {
@@ -131,7 +132,13 @@ class SumoModelManager {
         }));
       }
 
-      await Promise.all(entries.map(entry => this._loadSingleEntry(entry)));
+      let finished = 0;
+      if (onProgress) onProgress(0, entries.length);
+      await Promise.all(entries.map(async (entry) => {
+        await this._loadSingleEntry(entry);
+        finished += 1;
+        if (onProgress) onProgress(finished, entries.length);
+      }));
 
       if (this.orderedIds.length > 0) {
         this.defaultModelId = (defaultId && this.models.has(defaultId))
@@ -165,7 +172,9 @@ class SumoModelManager {
   async _loadSingleEntry(entry) {
     if (!entry || !entry.url) return false;
     try {
-      const res = await fetch(entry.url, { cache: 'no-cache' });
+      // Model files are static assets: let the browser/CDN cache them (hashed names aren't
+      // used, so revalidate cheaply via ETag rather than forcing a full re-download).
+      const res = await fetch(entry.url);
       if (!res.ok) return false;
 
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -180,6 +189,7 @@ class SumoModelManager {
       if (!isGlb && !isJsonGltf) return false;
 
       const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
       const basePath = entry.url.substring(0, entry.url.lastIndexOf('/') + 1) || './';
       const gltf = await loader.parseAsync(buffer, basePath);
 
@@ -211,8 +221,10 @@ class SumoModelManager {
         }
         return true;
       }
-    } catch {
-      // Ignore missing optional character slots
+    } catch (err) {
+      // A broken or missing character slot must never crash the game: the roster falls back
+      // to the default model / procedural fighter.
+      console.warn(`[models] Could not load ${entry.url}`, err);
     }
     return false;
   }
@@ -316,7 +328,7 @@ class SumoModelManager {
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses, recessed inner ears)
       const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner|nostril/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane|tutu|bow|slipper|ribbon/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 

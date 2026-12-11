@@ -445,6 +445,7 @@ export class ChibiTextureFactory {
     const isNinja = faceVariant === 'ninja';
     const isBeast = faceVariant === 'beast';
     const isUnicorn = faceVariant === 'unicorn';
+    const isTutu = faceVariant === 'tutu';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : 186;
@@ -515,6 +516,15 @@ export class ChibiTextureFactory {
         ctx.lineWidth = 5.5;
         ctx.beginPath();
         ctx.arc(296, 256, 11, -0.65, 0.65);
+        ctx.stroke();
+      } else if (isTutu) {
+        // 13 - TUTU pursed grumpy 'm' pout
+        ctx.strokeStyle = '#7a3a30';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(232, 270);
+        ctx.quadraticCurveTo(244, 254, 256, 270);
+        ctx.quadraticCurveTo(268, 254, 280, 270);
         ctx.stroke();
       } else if (isUnicorn) {
         // 12 - UNICORN cheeky little smile
@@ -617,6 +627,19 @@ export class ChibiTextureFactory {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.ellipse(ex - 7.0, eyeY - 9.5, 6.8, 7.2, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (isTutu) {
+        // 13 - TUTU small round dark eyes with highlights
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#2b1b14';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 2, 19, 23, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 6, eyeY - 6, 6.5, 7, -0.15, 0, Math.PI * 2);
           ctx.fill();
         });
       } else if (isUnicorn) {

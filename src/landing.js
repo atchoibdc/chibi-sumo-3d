@@ -1,37 +1,63 @@
 import { SUMO_ROSTER } from './roster.js';
+import {
+  MAX_SQUAD,
+  toggleSquadMember,
+  ensureChampionInSquad,
+  pickRandomIds,
+  isValidSquadSize
+} from './squad.js';
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
 
 export class LandingManager {
   constructor(callbacks) {
     this.callbacks = callbacks;
     this.landingScreen = document.getElementById('landing-screen');
-    this.gridContainer = document.getElementById('landing-roster-grid');
+    this.viewport = document.getElementById('landing-roster-slider');
+    this.prevBtn = document.getElementById('slider-prev');
+    this.nextBtn = document.getElementById('slider-next');
+    this.dotsEl = document.getElementById('slider-dots');
+    this.positionEl = document.getElementById('slider-position');
     this.selectedCountEl = document.getElementById('selected-count-badge');
     this.startBtn = document.getElementById('btn-start-brawl');
     this.championBanner = document.getElementById('champion-picked-banner');
 
     // Default: select the first 10 wrestlers
-    this.selectedIds = new Set(SUMO_ROSTER.slice(0, 10).map(s => s.id));
-    this.championId = 'sumo_ross'; // Default champion
+    this.selectedIds = new Set(SUMO_ROSTER.slice(0, MAX_SQUAD).map(s => s.id));
+    this.championId = SUMO_ROSTER[0].id; // Default champion
+    this.activeIndex = 0;
+    this.cards = [];
+    this.dots = [];
+    this.toastTimer = null;
+    this.scrollRaf = 0;
+
+    this.toastEl = document.createElement('div');
+    this.toastEl.className = 'landing-toast';
+    this.toastEl.setAttribute('role', 'status');
+    document.body.appendChild(this.toastEl);
 
     this.init();
   }
 
   init() {
-    this.renderCards();
+    this.renderSlides();
+    this.setupSlider();
     this.setupQuickButtons();
     this.updateUI();
+    this.updateActiveFromScroll();
 
     if (this.startBtn) {
       this.startBtn.addEventListener('click', () => {
-        if (this.selectedIds.size < 2) {
-          alert('Please select at least 2 wrestlers for the battle!');
+        if (!isValidSquadSize(this.selectedIds.size)) {
+          this.toast('Pick between 2 and 10 wrestlers for the battle!');
           return;
         }
-        if (this.selectedIds.size > 10) {
-          alert('Maximum 10 wrestlers can enter the Dohyo!');
-          return;
+        // Champion must be fighting: fall back to the first selected wrestler
+        if (!this.selectedIds.has(this.championId)) {
+          this.championId = [...this.selectedIds][0];
         }
-
         const selectedWrestlers = SUMO_ROSTER.filter(s => this.selectedIds.has(s.id));
         this.hide();
         this.callbacks.onStartMatch(selectedWrestlers, this.championId);
@@ -39,177 +65,303 @@ export class LandingManager {
     }
   }
 
-  renderCards() {
-    if (!this.gridContainer) return;
-    this.gridContainer.innerHTML = '';
+  toast(message) {
+    this.toastEl.textContent = message;
+    this.toastEl.classList.add('visible');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastEl.classList.remove('visible'), 2400);
+  }
 
-    SUMO_ROSTER.forEach(sumo => {
-      const card = document.createElement('div');
-      card.className = 'landing-card';
-      card.id = `landing-card-${sumo.id}`;
+  // ---------- Slides ----------
 
+  renderSlides() {
+    if (!this.viewport) return;
+    this.viewport.innerHTML = '';
+    this.cards = [];
+    this.dots = [];
+    if (this.dotsEl) this.dotsEl.innerHTML = '';
+    const total = SUMO_ROSTER.length;
+
+    SUMO_ROSTER.forEach((sumo, index) => {
+      const name = escapeHtml(sumo.name);
       const colorHex = '#' + sumo.mawashiColor.toString(16).padStart(6, '0');
       const avatarHtml = sumo.portraitUrl
         ? `<div class="card-avatar has-portrait" style="background: radial-gradient(circle at 50% 60%, ${colorHex}dd, ${colorHex}55); border-color: ${colorHex};">
-             <img class="card-portrait-img" src="${sumo.portraitUrl}" alt="${sumo.name}" />
+             <img class="card-portrait-img" src="${escapeHtml(sumo.portraitUrl)}" alt="${name} portrait" width="166" height="166" loading="lazy" draggable="false" />
            </div>`
-        : `<div class="card-avatar" style="background: ${colorHex};">
+        : `<div class="card-avatar" style="background: ${colorHex};" role="img" aria-label="${name} avatar">
              <span class="card-avatar-knot"></span>
            </div>`;
 
+      const card = document.createElement('article');
+      card.className = 'landing-card';
+      card.id = `landing-card-${sumo.id}`;
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-roledescription', 'slide');
+      card.setAttribute('aria-label', `${sumo.name}, ${index + 1} of ${total}`);
+
       card.innerHTML = `
-        <div class="card-top-row">
-          ${avatarHtml}
-          <div class="card-meta">
-            <h3 class="card-name">${sumo.name}</h3>
-            <span class="card-title">${sumo.title}</span>
-          </div>
-          <div class="card-select-box" id="checkbox-${sumo.id}">
-            <span class="check-icon">✓</span>
-          </div>
+        <div class="card-head">
+          <span class="card-index">#${String(index + 1).padStart(2, '0')}</span>
+          <span class="card-state" data-role="state">BENCH</span>
         </div>
-
-        <div class="card-archetype">
-          <span class="archetype-badge">${sumo.personality}</span>
+        ${avatarHtml}
+        <div class="card-meta">
+          <h3 class="card-name">${name}</h3>
+          <span class="card-title">${escapeHtml(sumo.title)}</span>
         </div>
-
+        <div class="card-archetype" style="justify-content:center;">
+          <span class="archetype-badge">${escapeHtml(sumo.personality)}</span>
+        </div>
         <div class="card-stats">
-          <div class="stat-bar-group">
-            <span class="stat-label">Mass</span>
-            <div class="stat-track">
-              <div class="stat-fill mass" style="width: ${Math.round((sumo.mass / 1.6) * 100)}%;"></div>
-            </div>
-          </div>
-          <div class="stat-bar-group">
-            <span class="stat-label">Speed</span>
-            <div class="stat-track">
-              <div class="stat-fill speed" style="width: ${Math.round((sumo.speed / 1.5) * 100)}%;"></div>
-            </div>
-          </div>
-          <div class="stat-bar-group">
-            <span class="stat-label">Aggro</span>
-            <div class="stat-track">
-              <div class="stat-fill aggro" style="width: ${Math.round((sumo.aggression / 1.6) * 100)}%;"></div>
-            </div>
-          </div>
+          ${this.statRow('Mass', 'mass', sumo.mass / 1.6)}
+          ${this.statRow('Speed', 'speed', sumo.speed / 1.5)}
+          ${this.statRow('Aggro', 'aggro', sumo.aggression / 1.6)}
         </div>
-
-        <button class="btn-champion-pick" id="btn-champ-${sumo.id}">
-          <span class="star-icon">⭐</span> Root For Champion
-        </button>
+        <div class="card-actions">
+          <button type="button" class="btn-select-toggle" data-role="select"></button>
+          <button type="button" class="btn-champion-pick" data-role="champion"></button>
+        </div>
       `;
 
-      // Card click toggles selection
-      card.addEventListener('click', (e) => {
-        // If clicking on champion button, don't toggle selection
-        if (e.target.closest('.btn-champion-pick')) {
-          e.stopPropagation();
-          this.setChampion(sumo.id);
-          return;
-        }
-
+      card.querySelector('[data-role="select"]').addEventListener('click', (e) => {
+        e.stopPropagation();
         this.toggleSelection(sumo.id);
       });
+      card.querySelector('[data-role="champion"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.setChampion(sumo.id);
+      });
+      // Clicking a side card brings it to the centre; keyboard focus does the same
+      card.addEventListener('click', () => {
+        if (this.suppressClick) return;
+        if (this.activeIndex !== index) this.goTo(index);
+      });
+      card.addEventListener('focusin', () => {
+        if (this.activeIndex !== index) this.goTo(index);
+      });
 
-      this.gridContainer.appendChild(card);
+      this.viewport.appendChild(card);
+      this.cards.push(card);
+
+      if (this.dotsEl) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'slider-dot';
+        dot.setAttribute('aria-label', `Go to ${sumo.name}`);
+        dot.addEventListener('click', () => this.goTo(index));
+        this.dotsEl.appendChild(dot);
+        this.dots.push(dot);
+      }
     });
   }
 
+  statRow(label, cls, ratio) {
+    const pct = Math.max(4, Math.min(100, Math.round(ratio * 100)));
+    return `<div class="stat-bar-group">
+      <span class="stat-label">${label}</span>
+      <div class="stat-track"><div class="stat-fill ${cls}" style="width: ${pct}%;"></div></div>
+    </div>`;
+  }
+
+  // ---------- Slider behaviour ----------
+
+  setupSlider() {
+    if (!this.viewport) return;
+
+    if (this.prevBtn) this.prevBtn.addEventListener('click', () => this.goTo(this.activeIndex - 1));
+    if (this.nextBtn) this.nextBtn.addEventListener('click', () => this.goTo(this.activeIndex + 1));
+
+    this.viewport.addEventListener('scroll', () => {
+      if (this.scrollRaf) return;
+      this.scrollRaf = requestAnimationFrame(() => {
+        this.scrollRaf = 0;
+        this.updateActiveFromScroll();
+      });
+    }, { passive: true });
+
+    this.viewport.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.goTo(this.activeIndex + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.goTo(this.activeIndex - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); this.goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); this.goTo(this.cards.length - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target === this.viewport) {
+          e.preventDefault();
+          this.toggleSelection(SUMO_ROSTER[this.activeIndex].id);
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => this.goTo(this.activeIndex, false));
+
+    // Click-and-drag scrolling for mouse users (touch/pen already scroll natively)
+    let startX = 0;
+    let startScroll = 0;
+    let pressed = false;
+    let dragged = false;
+    this.suppressClick = false;
+
+    this.viewport.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      pressed = true;
+      dragged = false;
+      startX = e.clientX;
+      startScroll = this.viewport.scrollLeft;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!pressed) return;
+      const dx = e.clientX - startX;
+      if (!dragged && Math.abs(dx) > 6) {
+        dragged = true;
+        this.viewport.classList.add('is-dragging');
+      }
+      if (dragged) this.viewport.scrollLeft = startScroll - dx;
+    });
+    const endDrag = () => {
+      if (!pressed) return;
+      pressed = false;
+      if (dragged) {
+        this.suppressClick = true;
+        setTimeout(() => { this.suppressClick = false; }, 0);
+        this.viewport.classList.remove('is-dragging');
+        // Re-enable snapping, then settle on the nearest card
+        this.updateActiveFromScroll();
+        this.goTo(this.activeIndex);
+      }
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+  }
+
+  goTo(index, smooth = true) {
+    if (!this.viewport || this.cards.length === 0) return;
+    const clamped = Math.max(0, Math.min(this.cards.length - 1, index));
+    const card = this.cards[clamped];
+    const left = card.offsetLeft + card.offsetWidth / 2 - this.viewport.clientWidth / 2;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.viewport.scrollTo({ left, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    this.setActive(clamped);
+  }
+
+  updateActiveFromScroll() {
+    if (!this.viewport || this.cards.length === 0) return;
+    const center = this.viewport.scrollLeft + this.viewport.clientWidth / 2;
+    let best = 0;
+    let bestDist = Infinity;
+    this.cards.forEach((card, i) => {
+      const dist = Math.abs(card.offsetLeft + card.offsetWidth / 2 - center);
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    });
+    this.setActive(best);
+  }
+
+  setActive(index) {
+    this.activeIndex = index;
+    this.cards.forEach((card, i) => card.classList.toggle('active', i === index));
+    this.dots.forEach((dot, i) => {
+      dot.classList.toggle('active', i === index);
+      if (i === index) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    if (this.positionEl) this.positionEl.textContent = `${index + 1} / ${this.cards.length}`;
+    if (this.prevBtn) this.prevBtn.disabled = index === 0;
+    if (this.nextBtn) this.nextBtn.disabled = index === this.cards.length - 1;
+  }
+
+  // ---------- Selection ----------
+
   setupQuickButtons() {
-    const btnSelect10 = document.getElementById('btn-quick-10');
-    if (btnSelect10) {
-      btnSelect10.addEventListener('click', () => {
-        this.selectedIds = new Set(SUMO_ROSTER.slice(0, 10).map(s => s.id));
-        this.updateUI();
-      });
-    }
+    const bind = (id, handler) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', handler);
+    };
 
-    const btnRandom6 = document.getElementById('btn-quick-random6');
-    if (btnRandom6) {
-      btnRandom6.addEventListener('click', () => {
-        const shuffled = [...SUMO_ROSTER].sort(() => Math.random() - 0.5);
-        this.selectedIds = new Set(shuffled.slice(0, 6).map(s => s.id));
-        this.updateUI();
-      });
-    }
+    bind('btn-quick-10', () => {
+      this.selectedIds = new Set(SUMO_ROSTER.slice(0, MAX_SQUAD).map(s => s.id));
+      this.afterBulkSelection();
+    });
+    bind('btn-quick-random6', () => {
+      this.selectedIds = pickRandomIds(SUMO_ROSTER, 6);
+      this.afterBulkSelection();
+    });
+    bind('btn-quick-random10', () => {
+      this.selectedIds = pickRandomIds(SUMO_ROSTER, MAX_SQUAD);
+      this.afterBulkSelection();
+    });
+    bind('btn-quick-clear', () => {
+      this.selectedIds.clear();
+      this.updateUI();
+    });
+  }
 
-    const btnRandom10 = document.getElementById('btn-quick-random10');
-    if (btnRandom10) {
-      btnRandom10.addEventListener('click', () => {
-        const shuffled = [...SUMO_ROSTER].sort(() => Math.random() - 0.5);
-        this.selectedIds = new Set(shuffled.slice(0, 10).map(s => s.id));
-        this.updateUI();
-      });
+  // After a bulk change keep the champion fighting if possible
+  afterBulkSelection() {
+    if (!this.selectedIds.has(this.championId) && this.selectedIds.size > 0) {
+      this.championId = [...this.selectedIds][0];
     }
-
-    const btnSelectAll = document.getElementById('btn-quick-all');
-    if (btnSelectAll) {
-      btnSelectAll.addEventListener('click', () => {
-        // Up to max 10
-        this.selectedIds = new Set(SUMO_ROSTER.slice(0, 10).map(s => s.id));
-        this.updateUI();
-      });
-    }
-
-    const btnClear = document.getElementById('btn-quick-clear');
-    if (btnClear) {
-      btnClear.addEventListener('click', () => {
-        this.selectedIds.clear();
-        this.updateUI();
-      });
-    }
+    this.updateUI();
   }
 
   toggleSelection(id) {
-    if (this.selectedIds.has(id)) {
-      if (this.selectedIds.size <= 2) {
-        alert('You need at least 2 wrestlers to battle!');
-        return;
-      }
-      this.selectedIds.delete(id);
-    } else {
-      if (this.selectedIds.size >= 10) {
-        alert('Maximum 10 wrestlers can enter the Dohyo!');
-        return;
-      }
-      this.selectedIds.add(id);
+    const result = toggleSquadMember(this.selectedIds, id);
+    if (result.error) {
+      this.toast(result.error);
+      return;
+    }
+    this.selectedIds = result.ids;
+    // If the champion was benched, hand the title to the first remaining fighter
+    if (!this.selectedIds.has(this.championId)) {
+      this.championId = [...this.selectedIds][0];
     }
     this.updateUI();
   }
 
   setChampion(id) {
     this.championId = id;
-    // Auto-select champion if not already selected
-    if (!this.selectedIds.has(id)) {
-      if (this.selectedIds.size < 10) {
-        this.selectedIds.add(id);
-      }
-    }
+    this.selectedIds = ensureChampionInSquad(this.selectedIds, id);
     this.updateUI();
   }
 
   updateUI() {
-    // 1. Update cards selected state
-    SUMO_ROSTER.forEach(sumo => {
-      const card = document.getElementById(`landing-card-${sumo.id}`);
-      const btnChamp = document.getElementById(`btn-champ-${sumo.id}`);
+    // 1. Cards + dots
+    SUMO_ROSTER.forEach((sumo, i) => {
+      const card = this.cards[i];
       if (!card) return;
-
       const isSelected = this.selectedIds.has(sumo.id);
       const isChamp = this.championId === sumo.id;
 
       card.classList.toggle('selected', isSelected);
       card.classList.toggle('champion-card', isChamp);
 
-      if (btnChamp) {
-        btnChamp.innerHTML = isChamp ? '⭐ YOUR CHAMPION' : '⭐ Root For Champion';
-        btnChamp.classList.toggle('active', isChamp);
+      const state = card.querySelector('[data-role="state"]');
+      if (state) state.textContent = isChamp ? '⭐ CHAMPION' : isSelected ? '✓ IN SQUAD' : 'BENCH';
+
+      const selectBtn = card.querySelector('[data-role="select"]');
+      if (selectBtn) {
+        selectBtn.textContent = isSelected ? '✓ In Squad (tap to remove)' : '+ Add to Squad';
+        selectBtn.classList.toggle('active', isSelected);
+        selectBtn.setAttribute('aria-pressed', String(isSelected));
+      }
+
+      const champBtn = card.querySelector('[data-role="champion"]');
+      if (champBtn) {
+        champBtn.textContent = isChamp ? '⭐ YOUR CHAMPION' : '⭐ Root For Champion';
+        champBtn.classList.toggle('active', isChamp);
+        champBtn.setAttribute('aria-pressed', String(isChamp));
+      }
+
+      const dot = this.dots[i];
+      if (dot) {
+        dot.classList.toggle('selected', isSelected && !isChamp);
+        dot.classList.toggle('champion', isChamp);
       }
     });
 
     // 2. Update count badge
     if (this.selectedCountEl) {
-      this.selectedCountEl.textContent = `${this.selectedIds.size} / 10 WRESTLERS`;
+      this.selectedCountEl.textContent = `${this.selectedIds.size} / ${MAX_SQUAD} WRESTLERS`;
     }
 
     // 3. Update Champion Banner
@@ -218,20 +370,20 @@ export class LandingManager {
       if (champ) {
         const colorHex = '#' + champ.mawashiColor.toString(16).padStart(6, '0');
         const champAvatar = champ.portraitUrl
-          ? `<span class="champ-avatar has-portrait" style="background: ${colorHex};"><img src="${champ.portraitUrl}" alt="${champ.name}" /></span>`
+          ? `<span class="champ-avatar has-portrait" style="background: ${colorHex};"><img src="${escapeHtml(champ.portraitUrl)}" alt="" /></span>`
           : `<span class="champ-avatar" style="background: ${colorHex};"></span>`;
         this.championBanner.innerHTML = `
           <span class="champ-label">YOUR CHAMPION:</span>
           ${champAvatar}
-          <span class="champ-name">${champ.name}</span>
-          <span class="champ-title">${champ.title}</span>
+          <span class="champ-name">${escapeHtml(champ.name)}</span>
+          <span class="champ-title">${escapeHtml(champ.title)}</span>
         `;
       }
     }
 
     // 4. Update Start Button state
     if (this.startBtn) {
-      const valid = this.selectedIds.size >= 2 && this.selectedIds.size <= 10;
+      const valid = isValidSquadSize(this.selectedIds.size);
       this.startBtn.disabled = !valid;
       this.startBtn.style.opacity = valid ? '1' : '0.5';
     }
@@ -240,13 +392,18 @@ export class LandingManager {
   show() {
     if (this.landingScreen) {
       this.landingScreen.classList.remove('hidden');
+      this.landingScreen.inert = false;
+      document.body.classList.add('on-landing');
       this.updateUI();
+      this.goTo(this.activeIndex, false);
     }
   }
 
   hide() {
     if (this.landingScreen) {
       this.landingScreen.classList.add('hidden');
+      this.landingScreen.inert = true;
+      document.body.classList.remove('on-landing');
     }
   }
 }

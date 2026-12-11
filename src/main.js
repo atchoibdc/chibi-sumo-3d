@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/600.css';
+import '@fontsource/outfit/700.css';
+import '@fontsource/outfit/800.css';
+import '@fontsource/outfit/900.css';
+import '@fontsource/yuji-boku/400.css';
 import './style.css';
 import { sound } from './audio.js';
 import { ParticleSystem } from './particles.js';
@@ -11,6 +17,8 @@ import { UIManager } from './ui.js';
 import { LandingManager } from './landing.js';
 import { SUMO_ROSTER } from './roster.js';
 import { SumoModelLoader } from './modelLoader.js';
+import { isWebGLAvailable, showFatalScreen, hideFatalScreen, installGlobalErrorHandlers } from './errors.js';
+import { QUALITY_TIERS, FpsGovernor, detectQualityFromEnvironment, lowerTier } from './quality.js';
 
 class GameApp {
   constructor() {
@@ -23,8 +31,15 @@ class GameApp {
     this.matchStartTime = 0;
     this.matchDuration = 0;
 
+    this.contextLost = false;
+    this.quality = QUALITY_TIERS[detectQualityFromEnvironment()];
+    this.fpsGovernor = new FpsGovernor({
+      onDowngrade: (fps) => this.downgradeQuality(fps)
+    });
+
     this.initThree();
     this.initGameSystems();
+    this.applyQuality(this.quality.name);
     this.setupEventListeners();
 
     // Start with Landing Page visible over scenic 3D blue-sky Sakura arena with showcase wrestlers
@@ -54,9 +69,13 @@ class GameApp {
     this.camera.position.set(0, 18, 24);
 
     // 3. WebGL Renderer with sRGB output & soft shadows
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: this.quality.antialias,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -72,10 +91,11 @@ class GameApp {
     this.scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfff8e8, 1.75);
+    this.dirLight = dirLight;
     dirLight.position.set(20, 32, 18);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
+    dirLight.castShadow = this.quality.shadows;
+    dirLight.shadow.mapSize.width = this.quality.shadowMapSize;
+    dirLight.shadow.mapSize.height = this.quality.shadowMapSize;
     dirLight.shadow.camera.near = 0.5;
     dirLight.shadow.camera.far = 90;
     const d = 22;
@@ -177,6 +197,7 @@ class GameApp {
       onSpeedChange: (speed) => { this.simSpeed = speed; },
       onCameraModeChange: (mode) => { this.spectatorCam.setMode(mode); },
       onToggleMute: () => sound.toggleMute(),
+      isMuted: () => sound.isMuted,
       onSelectSumo: (sumo) => {
         this.spectatorCam.setMode('follow', sumo);
       }
@@ -192,7 +213,11 @@ class GameApp {
 
     // Load Unity-exported character .glb manifest (e.g., 01_yokozuna.glb + future 02, 03... slots)
     this.modelLoader = SumoModelLoader;
-    SumoModelLoader.loadCharacterModels().then(loaded => {
+    this.setLoadingProgress(0, 1, 'Summoning the wrestlers…');
+    const loadingGuard = setTimeout(() => this.finishLoading(), 25000);
+    SumoModelLoader.loadCharacterModels((done, total) => {
+      this.setLoadingProgress(done, total, `Summoning the wrestlers… ${done}/${total}`);
+    }).then(loaded => {
       if (loaded) {
         if (this.matchActive) {
           this.startNewMatch();
@@ -200,14 +225,87 @@ class GameApp {
           this.spawnShowcaseSumos();
         }
       }
+    }).catch(err => {
+      // Procedural chibi fighters are used when no model could be loaded
+      console.warn('[models] Falling back to procedural fighters', err);
+    }).finally(() => {
+      clearTimeout(loadingGuard);
+      this.finishLoading();
     });
+  }
+
+  setLoadingProgress(done, total, text) {
+    const fill = document.getElementById('loading-bar-fill');
+    const bar = document.querySelector('#loading-screen .loading-bar');
+    const label = document.getElementById('loading-text');
+    const pct = total > 0 ? Math.max(6, Math.round((done / total) * 100)) : 6;
+    if (fill) fill.style.width = `${pct}%`;
+    if (bar) bar.setAttribute('aria-valuenow', String(pct));
+    if (label && text) label.textContent = text;
+  }
+
+  finishLoading() {
+    const screen = document.getElementById('loading-screen');
+    if (screen) screen.classList.add('done');
+  }
+
+  // Applies a graphics tier: pixel ratio, shadows and particle density
+  applyQuality(name) {
+    const tier = QUALITY_TIERS[name] || QUALITY_TIERS.medium;
+    this.quality = tier;
+
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.pixelRatioCap));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const shadowsChanged = this.renderer.shadowMap.enabled !== tier.shadows;
+    this.renderer.shadowMap.enabled = tier.shadows;
+    this.dirLight.castShadow = tier.shadows;
+    if (this.dirLight.shadow.mapSize.x !== tier.shadowMapSize) {
+      this.dirLight.shadow.mapSize.set(tier.shadowMapSize, tier.shadowMapSize);
+      if (this.dirLight.shadow.map) {
+        this.dirLight.shadow.map.dispose();
+        this.dirLight.shadow.map = null;
+      }
+    }
+    if (shadowsChanged) {
+      this.scene.traverse(obj => {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => { if (m) m.needsUpdate = true; });
+      });
+    }
+    if (this.particles) this.particles.density = tier.particleDensity;
+  }
+
+  downgradeQuality(fps) {
+    const next = lowerTier(this.quality.name);
+    if (!next) return;
+    console.info(`[quality] ${fps.toFixed(0)} FPS on "${this.quality.name}"; switching to "${next}"`);
+    this.applyQuality(next);
+    this.fpsGovernor.reset();
   }
 
   setupEventListeners() {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatioCap));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Mobile browsers drop the WebGL context when the tab is backgrounded: pause and recover
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+      showFatalScreen({
+        title: 'Graphics paused',
+        message: 'The browser paused the 3D graphics. Trying to restore them… if nothing happens, reload the game.'
+      });
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.fpsGovernor.reset();
+      hideFatalScreen();
     });
 
     // Sound unlock on first user pointer click
@@ -390,8 +488,11 @@ class GameApp {
   animate(timestamp) {
     requestAnimationFrame(this.animate);
 
+    if (this.contextLost) return;
+
     this.timer.update(timestamp);
     const rawDt = Math.min(this.timer.getDelta(), 0.1);
+    this.fpsGovernor.tick(rawDt);
     const dt = rawDt * this.simSpeed;
     const elapsedTime = this.timer.getElapsed();
 
@@ -423,5 +524,27 @@ class GameApp {
 
 // Start game once DOM is loaded
 window.addEventListener('DOMContentLoaded', () => {
-  new GameApp();
+  installGlobalErrorHandlers();
+
+  const loading = document.getElementById('loading-screen');
+  if (!isWebGLAvailable()) {
+    if (loading) loading.classList.add('done');
+    showFatalScreen({
+      title: 'WebGL is not available',
+      message: 'tinukMurai! needs WebGL to draw its 3D arena. Try a recent version of Chrome, Edge, Firefox or Safari, and make sure hardware acceleration is enabled.',
+      canRetry: false
+    });
+    return;
+  }
+
+  try {
+    new GameApp();
+  } catch (err) {
+    console.error('[tinukMurai] Failed to start', err);
+    if (loading) loading.classList.add('done');
+    showFatalScreen({
+      title: 'Could not start the game',
+      message: 'Something went wrong while starting the 3D arena. Reloading usually fixes it.'
+    });
+  }
 });

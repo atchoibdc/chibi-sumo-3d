@@ -4,7 +4,7 @@
 class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.isMuted = false;
+    this.isMuted = SoundEngine.loadMutedPreference();
     this.masterGain = null;
     this.initialized = false;
   }
@@ -15,7 +15,7 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
       this.initialized = true;
     } catch (e) {
@@ -30,8 +30,21 @@ class SoundEngine {
     }
   }
 
+  static loadMutedPreference() {
+    try {
+      return window.localStorage.getItem('tinukmurai.muted') === '1';
+    } catch {
+      return false;
+    }
+  }
+
   toggleMute() {
     this.isMuted = !this.isMuted;
+    try {
+      window.localStorage.setItem('tinukmurai.muted', this.isMuted ? '1' : '0');
+    } catch {
+      // Storage unavailable (private mode); preference just won't persist
+    }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime);
     }

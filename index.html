@@ -2,46 +2,95 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tinukMurai! • 3D Tournament Roster & Battle Royale</title>
-    <meta name="description" content="Pick your favorite wrestlers, root for your champion, and watch autonomous 3D tinukMurai! sumos push each other off the crumbling, shrinking Dohyo!" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Yuji+Boku&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#3b9eff" />
+    <title>tinukMurai! • 3D Sumo Battle Royale</title>
+    <meta name="description" content="Pick your fighters, root for your champion, and watch autonomous 3D chibi sumos push each other off the crumbling, shrinking Dohyo!" />
+    <link rel="canonical" href="https://atchoibdc.github.io/chibi-sumo-3d/" />
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="tinukMurai!" />
+    <meta property="og:title" content="tinukMurai! • 3D Sumo Battle Royale" />
+    <meta property="og:description" content="Pick your fighters, root for your champion, and watch 3D chibi sumos battle on a shrinking Dohyo." />
+    <meta property="og:url" content="https://atchoibdc.github.io/chibi-sumo-3d/" />
+    <meta property="og:image" content="https://atchoibdc.github.io/chibi-sumo-3d/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Chibi sumo wrestlers on a floating Dohyo ring under a blue sky" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="tinukMurai! • 3D Sumo Battle Royale" />
+    <meta name="twitter:description" content="Pick your fighters, root for your champion, and watch 3D chibi sumos battle on a shrinking Dohyo." />
+    <meta name="twitter:image" content="https://atchoibdc.github.io/chibi-sumo-3d/og-image.png" />
+
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body>
+    <noscript>
+      <div class="noscript-msg">tinukMurai! is a 3D browser game and needs JavaScript enabled to run.</div>
+    </noscript>
+
     <!-- 3D Canvas Container -->
-    <div id="game-canvas-container"></div>
+    <div id="game-canvas-container" aria-hidden="true"></div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-kanji">大相撲</div>
+        <div class="loading-title">tinukMurai!</div>
+        <div class="loading-bar" role="progressbar" aria-label="Loading fighters" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="loading-bar-fill"></div>
+        </div>
+        <p id="loading-text">Warming up the Dohyo…</p>
+      </div>
+    </div>
+
+    <!-- FATAL / FALLBACK SCREEN (no WebGL, context lost, crash) -->
+    <div id="fatal-screen" role="alertdialog" aria-labelledby="fatal-title" aria-describedby="fatal-message" hidden>
+      <div class="fatal-card">
+        <div class="fatal-emoji" aria-hidden="true">🥋</div>
+        <h2 id="fatal-title">Something went wrong</h2>
+        <p id="fatal-message">The game hit an unexpected error.</p>
+        <button id="fatal-retry" class="start-brawl-btn" type="button">Reload game</button>
+      </div>
+    </div>
 
     <!-- LANDING SCREEN OVERLAY -->
-    <section id="landing-screen" aria-label="Tournament Wrestler Selection">
+    <main id="landing-screen" aria-label="Tournament Wrestler Selection">
       <div class="landing-content">
         <!-- Hero Header -->
         <header class="landing-header">
           <div class="landing-kanji-pill">大相撲 • TINUKMURAI! GRAND BRAWL</div>
           <h1 class="landing-title">tinukMurai!</h1>
           <p class="landing-subtitle">
-            Draft your stable from the wrestlers below (select 2 to 10 combatants). Pick your champion to root for, and enter the shrinking Dohyo!
+            Swipe through the roster and draft your stable (2 to 10 fighters). Pick a champion to root for, then enter the shrinking Dohyo!
           </p>
         </header>
 
         <!-- Selection Controls Bar -->
         <div class="selection-control-bar">
           <div class="filter-btn-group">
-            <button id="btn-quick-10" class="filter-btn active">⚡ Select 10</button>
-            <button id="btn-quick-random6" class="filter-btn">🎲 Random 6</button>
-            <button id="btn-quick-random10" class="filter-btn">🎲 Random 10</button>
-            <button id="btn-quick-clear" class="filter-btn dim">Clear All</button>
+            <button id="btn-quick-10" class="filter-btn" type="button">⚡ Select 10</button>
+            <button id="btn-quick-random6" class="filter-btn" type="button">🎲 Random 6</button>
+            <button id="btn-quick-random10" class="filter-btn" type="button">🎲 Random 10</button>
+            <button id="btn-quick-clear" class="filter-btn dim" type="button">Clear All</button>
           </div>
 
           <div class="selected-status">
-            <span id="selected-count-badge" class="count-badge">10 / 10 WRESTLERS</span>
+            <span id="selected-count-badge" class="count-badge" aria-live="polite">10 / 10 WRESTLERS</span>
           </div>
         </div>
 
-        <!-- Wrestler Roster Grid -->
-        <div id="landing-roster-grid" class="landing-grid"></div>
+        <!-- Wrestler Roster Slider -->
+        <section class="roster-slider" aria-roledescription="carousel" aria-label="Wrestler roster">
+          <button id="slider-prev" class="slider-arrow prev" type="button" aria-label="Previous wrestler">‹</button>
+          <div id="landing-roster-slider" class="slider-viewport" tabindex="0" aria-live="polite"></div>
+          <button id="slider-next" class="slider-arrow next" type="button" aria-label="Next wrestler">›</button>
+        </section>
+        <div class="slider-footer">
+          <span id="slider-position" class="slider-position">1 / 13</span>
+          <div id="slider-dots" class="slider-dots" role="tablist" aria-label="Jump to wrestler"></div>
+        </div>
 
         <!-- Champion Banner & Launch CTA -->
         <div class="landing-footer-dock">
@@ -50,12 +99,12 @@
             <span class="champ-name">Ross</span>
           </div>
 
-          <button id="btn-start-brawl" class="start-brawl-btn primary-glow">
-            <span class="btn-icon">⚡</span> ENTER THE DOHYO • START BRAWL
+          <button id="btn-start-brawl" class="start-brawl-btn primary-glow" type="button">
+            <span class="btn-icon">⚡</span> <span class="btn-long">ENTER THE DOHYO • </span>START BRAWL
           </button>
         </div>
       </div>
-    </section>
+    </main>
 
     <!-- IN-GAME UI OVERLAY LAYER -->
     <div id="ui-overlay" class="game-hud">
@@ -85,7 +134,7 @@
       </section>
 
       <!-- Center Dramatic Announcement Box -->
-      <div id="announcement-box" class="announcement-box">
+      <div id="announcement-box" class="announcement-box" role="status" aria-live="assertive">
         <div id="announcement-title">HAKKEYOI...</div>
         <div id="announcement-sub">NOKOTTA!</div>
       </div>
@@ -93,10 +142,10 @@
       <!-- Bottom Spectator Control Dock -->
       <footer id="spectator-dock" aria-label="Spectator Match Controls">
         <div class="dock-section">
-          <button id="btn-open-landing" class="dock-btn roster-setup-btn">
+          <button id="btn-open-landing" class="dock-btn roster-setup-btn" type="button">
             🏠 Roster Setup
           </button>
-          <button id="btn-new-match" class="action-btn primary-glow">
+          <button id="btn-new-match" class="action-btn primary-glow" type="button">
             ⚡ Rematch
           </button>
         </div>
@@ -104,36 +153,36 @@
         <div class="dock-section">
           <span class="dock-label">SPEED:</span>
           <div class="btn-group" role="group" aria-label="Simulation Speed">
-            <button class="dock-btn speed-btn" data-speed="0.5">0.5x</button>
-            <button class="dock-btn speed-btn active" data-speed="1.0">1.0x</button>
-            <button class="dock-btn speed-btn" data-speed="1.5">1.5x</button>
-            <button class="dock-btn speed-btn" data-speed="2.0">2.0x</button>
+            <button class="dock-btn speed-btn" data-speed="0.5" type="button">0.5x</button>
+            <button class="dock-btn speed-btn active" data-speed="1.0" type="button">1.0x</button>
+            <button class="dock-btn speed-btn" data-speed="1.5" type="button">1.5x</button>
+            <button class="dock-btn speed-btn" data-speed="2.0" type="button">2.0x</button>
           </div>
         </div>
 
         <div class="dock-section">
           <span class="dock-label">CAMERA:</span>
           <div class="btn-group" role="group" aria-label="Camera Modes">
-            <button class="dock-btn cam-btn active" data-cam="action">🎥 Action</button>
-            <button class="dock-btn cam-btn" data-cam="orbit">🔄 Orbit</button>
-            <button class="dock-btn cam-btn" data-cam="topdown">📐 Arena</button>
+            <button class="dock-btn cam-btn active" data-cam="action" type="button">🎥 Action</button>
+            <button class="dock-btn cam-btn" data-cam="orbit" type="button">🔄 Orbit</button>
+            <button class="dock-btn cam-btn" data-cam="topdown" type="button">📐 Arena</button>
           </div>
         </div>
 
         <div class="dock-section">
-          <button id="btn-mute" class="dock-btn icon-btn">🔊 Sound: ON</button>
+          <button id="btn-mute" class="dock-btn icon-btn" type="button" aria-pressed="false">🔊 Sound: ON</button>
         </div>
       </footer>
 
       <!-- Victory Celebration Modal -->
-      <div id="victory-modal" class="modal-backdrop">
+      <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winner-name">
         <div class="modal-card">
           <div class="trophy-glow">🏆</div>
           <div class="kanji-banner">横綱誕生 • YOKOZUNA CROWNED</div>
           <div id="winner-badge" class="winner-avatar-ring"></div>
           <h2 id="winner-name">Ross</h2>
           <div id="winner-title">The Iron Wall • Super Heavy Tank</div>
-          
+
           <div class="stats-row">
             <div class="stat-box">
               <span class="stat-number" id="winner-kills">4 KOs</span>
@@ -146,10 +195,10 @@
           </div>
 
           <div class="modal-actions-row">
-            <button id="btn-modal-roster" class="dock-btn large-modal-btn">
+            <button id="btn-modal-roster" class="dock-btn large-modal-btn" type="button">
               🏠 Change Wrestlers
             </button>
-            <button id="btn-rematch-modal" class="action-btn primary-glow large">
+            <button id="btn-rematch-modal" class="action-btn primary-glow large" type="button">
               START REMATCH
             </button>
           </div>

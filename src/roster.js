@@ -75,9 +75,11 @@ export const SUMO_ROSTER = [
     name: 'Philip',
     title: 'Wild Fireball',
     personality: 'Relentless Berserker',
-    mawashiColor: 0xf72585, // Neon Magenta
-    skinColor: 0xfed0bb,
-    modelId: '06_philip',
+    mawashiColor: 0xf28fb4, // 13 - Tutu Signature Ballerina Pink
+    skinColor: 0xf2bb93,
+    modelId: '13_tutu',
+    portraitUrl: './models/thumbs/13_tutu.png',
+    preserveOriginalMawashi: true,
     mass: 1.15,
     speed: 1.20,
     aggression: 1.45

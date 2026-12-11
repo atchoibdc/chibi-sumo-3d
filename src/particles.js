@@ -3,6 +3,8 @@ import * as THREE from 'three';
 export class ParticleSystem {
   constructor(scene) {
     this.scene = scene;
+    // Quality scaler (1 = full effects, lower = fewer particles on weak devices)
+    this.density = 1;
     this.particles = [];
     this.rockDebris = [];
     this.shockwaves = [];
@@ -118,7 +120,7 @@ export class ParticleSystem {
 
     // 2. Vibrant Multi-Color Impact Stars flying outwards
     const starPalette = [0xffbe0b, 0xff006e, 0x3a86ff, 0xffffff];
-    const starCount = Math.floor(6 + force * 4);
+    const starCount = Math.max(2, Math.floor((6 + force * 4) * this.density));
     for (let i = 0; i < starCount; i++) {
       const starMat = new THREE.MeshBasicMaterial({
         color: starPalette[i % starPalette.length],
@@ -151,7 +153,7 @@ export class ParticleSystem {
 
   // Dramatic ring crumbling terracotta & grassy turf chunks when ring shrinks
   emitRingCrumble(centerPos, fromRadius, toRadius) {
-    const chunkCount = 36;
+    const chunkCount = Math.max(8, Math.round(36 * this.density));
     for (let i = 0; i < chunkCount; i++) {
       const angle = (i / chunkCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
       const r = toRadius + (fromRadius - toRadius) * Math.random();

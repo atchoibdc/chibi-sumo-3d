@@ -1,5 +1,3 @@
-import confetti from 'canvas-confetti';
-
 export class UIManager {
   constructor(callbacks) {
     this.callbacks = callbacks;
@@ -82,14 +80,16 @@ export class UIManager {
       });
     });
 
-    // Sound toggle
+    // Sound toggle (initial state reflects the persisted preference)
     const muteBtn = document.getElementById('btn-mute');
     if (muteBtn) {
-      muteBtn.addEventListener('click', () => {
-        const isMuted = this.callbacks.onToggleMute();
+      const paintMute = (isMuted) => {
         muteBtn.textContent = isMuted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
         muteBtn.classList.toggle('muted', isMuted);
-      });
+        muteBtn.setAttribute('aria-pressed', String(isMuted));
+      };
+      paintMute(Boolean(this.callbacks.isMuted && this.callbacks.isMuted()));
+      muteBtn.addEventListener('click', () => paintMute(this.callbacks.onToggleMute()));
     }
   }
 
@@ -101,6 +101,9 @@ export class UIManager {
       const card = document.createElement('div');
       card.className = 'sumo-card';
       card.id = `card-${sumo.id}`;
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `Follow ${sumo.name} with the camera`);
 
       const isChamp = championId === sumo.id;
       if (isChamp) card.classList.add('selected');
@@ -127,10 +130,17 @@ export class UIManager {
       `;
 
       // Clicking card focuses camera on this sumo
-      card.addEventListener('click', () => {
+      const focusSumo = () => {
         this.callbacks.onSelectSumo(sumo);
         document.querySelectorAll('.sumo-card').forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');
+      };
+      card.addEventListener('click', focusSumo);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          focusSumo();
+        }
       });
 
       this.rosterContainer.appendChild(card);
@@ -192,30 +202,22 @@ export class UIManager {
 
     this.victoryModal.classList.add('active');
 
-    // Confetti explosion
-    try {
+    // Confetti explosion (library is loaded on demand to keep the first load small)
+    import('canvas-confetti').then(({ default: confetti }) => {
+      const opts = { disableForReducedMotion: true };
       confetti({
+        ...opts,
         particleCount: isChampion ? 180 : 120,
         spread: 80,
         origin: { y: 0.6 }
       });
       setTimeout(() => {
-        confetti({
-          particleCount: 100,
-          angle: 60,
-          spread: 70,
-          origin: { x: 0.1, y: 0.7 }
-        });
-        confetti({
-          particleCount: 100,
-          angle: 120,
-          spread: 70,
-          origin: { x: 0.9, y: 0.7 }
-        });
+        confetti({ ...opts, particleCount: 100, angle: 60, spread: 70, origin: { x: 0.1, y: 0.7 } });
+        confetti({ ...opts, particleCount: 100, angle: 120, spread: 70, origin: { x: 0.9, y: 0.7 } });
       }, 350);
-    } catch (e) {
-      // ignore
-    }
+    }).catch(() => {
+      // Confetti is purely cosmetic; ignore load failures (e.g. offline)
+    });
   }
 
   hideVictory() {

@@ -228,7 +228,9 @@ export class ChibiSumo {
                   ? 'beast'
                   : (this.activeModelId && this.activeModelId.includes('unicorn'))
                     ? 'unicorn'
-                    : 'default';
+                    : (this.activeModelId && this.activeModelId.includes('tutu'))
+                      ? 'tutu'
+                      : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,
