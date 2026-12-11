@@ -163,9 +163,11 @@ export const SUMO_ROSTER = [
     name: 'Lowe',
     title: 'The Cobalt Gale',
     personality: 'Dynamic Striker',
-    mawashiColor: 0x3a0ca3, // Cobalt Indigo
-    skinColor: 0xffdfba,
-    modelId: '13_lowe',
+    mawashiColor: 0xf4a6c8, // 12 - Unicorn Signature Pastel Pink
+    skinColor: 0xf7c9a4,
+    modelId: '12_unicorn',
+    portraitUrl: './models/thumbs/12_unicorn.png',
+    preserveOriginalMawashi: true,
     mass: 1.18,
     speed: 1.22,
     aggression: 1.32

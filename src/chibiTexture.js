@@ -444,6 +444,7 @@ export class ChibiTextureFactory {
     const isViking = faceVariant === 'viking';
     const isNinja = faceVariant === 'ninja';
     const isBeast = faceVariant === 'beast';
+    const isUnicorn = faceVariant === 'unicorn';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : 186;
@@ -514,6 +515,14 @@ export class ChibiTextureFactory {
         ctx.lineWidth = 5.5;
         ctx.beginPath();
         ctx.arc(296, 256, 11, -0.65, 0.65);
+        ctx.stroke();
+      } else if (isUnicorn) {
+        // 12 - UNICORN cheeky little smile
+        ctx.strokeStyle = '#8a3f36';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(230, 262);
+        ctx.quadraticCurveTo(256, 290, 282, 262);
         ctx.stroke();
       } else if (isPrince) {
         ctx.beginPath();
@@ -608,6 +617,32 @@ export class ChibiTextureFactory {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.ellipse(ex - 7.0, eyeY - 9.5, 6.8, 7.2, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (isUnicorn) {
+        // 12 - UNICORN big brown eyes with dark rim, warm iris, pupil and two sparkle highlights
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#2a1810';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 24, 28, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#7b4a2e';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 3, 19, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1b100b';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 2, 10, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 7, eyeY - 9, 7.5, 8, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + 8, eyeY + 10, 3.4, 0, Math.PI * 2);
           ctx.fill();
         });
       } else if (isBeast) {

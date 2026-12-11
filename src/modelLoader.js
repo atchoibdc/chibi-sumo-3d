@@ -314,9 +314,9 @@ class SumoModelManager {
       if (isGlassLens) node.renderOrder = 4;
 
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses, recessed inner ears)
-      const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner/.test(meshName);
+      const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner|nostril/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 

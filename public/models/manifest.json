@@ -66,6 +66,17 @@
       "targetHeight": 2.93,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "12_unicorn",
+      "name": "12 - Unicorn",
+      "rosterId": "sumo_lowe",
+      "url": "./models/12_unicorn.glb",
+      "portraitUrl": "./models/thumbs/12_unicorn.png",
+      "signatureColor": "#F4A6C8",
+      "targetHeight": 2.77,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }
