@@ -444,6 +444,7 @@ export class ChibiTextureFactory {
     const eyeY = 186;
     const isPunk = faceVariant === 'punk';
     const isPrince = faceVariant === 'prince';
+    const isViking = faceVariant === 'viking';
 
     if (isPunk) {
       // 1A. 04 - PUNK Signature Angled Tan Plaster Band-Aid on Viewer's RIGHT Cheek (persistent across all combat expressions!)
@@ -494,8 +495,9 @@ export class ChibiTextureFactory {
       });
     }
 
-    // Helper: Rest mouth (Yokozuna stoic frown, Punk tough scowl + dimple tick, or Prince proud Saiyan scowl)
+    // Helper: Rest mouth (Yokozuna stoic frown, Punk tough scowl, Prince proud scowl, Viking omits painted mouth behind 3D mustache)
     const drawRestMouth = () => {
+      if (isViking) return;
       ctx.strokeStyle = '#4b2318';
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
@@ -579,6 +581,32 @@ export class ChibiTextureFactory {
           ctx.lineTo(ex + halfW + 2, inward > 0 ? yInnerTop : yOuterTop);
           ctx.stroke();
         });
+      } else if (isViking) {
+        // 10 - VIKING Bold Nordic Steel-Blue Eyes with crisp dark rim & upper-left white catchlight!
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#1c252f';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 23.5, 28.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const irisGrad = ctx.createLinearGradient(ex, eyeY - 18, ex, eyeY + 20);
+          irisGrad.addColorStop(0, '#2a6291');
+          irisGrad.addColorStop(1, '#58a0d6');
+          ctx.fillStyle = irisGrad;
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 1, 18.5, 22.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#141d26';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 9.5, 12.0, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 7.0, eyeY - 9.5, 6.8, 7.2, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
       } else {
         // Exact Chibi Sumo vertical oval dark eyes + crisp upper-left white catchlights
         [leftX, rightX].forEach(ex => {
@@ -648,19 +676,21 @@ export class ChibiTextureFactory {
         });
       }
 
-      // Fierce clenched sumo grit teeth mouth
-      ctx.fillStyle = '#6c181d';
-      ctx.beginPath();
-      ctx.roundRect(220, 246, 72, 30, 10);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(226, 249, 60, 10);
-      ctx.fillRect(226, 263, 60, 10);
-      ctx.strokeStyle = '#3b1012';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.roundRect(220, 246, 72, 30, 10);
-      ctx.stroke();
+      // Fierce clenched sumo grit teeth mouth (skip on Viking since 3D golden mustache covers mouth!)
+      if (!isViking) {
+        ctx.fillStyle = '#6c181d';
+        ctx.beginPath();
+        ctx.roundRect(220, 246, 72, 30, 10);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(226, 249, 60, 10);
+        ctx.fillRect(226, 263, 60, 10);
+        ctx.strokeStyle = '#3b1012';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.roundRect(220, 246, 72, 30, 10);
+        ctx.stroke();
+      }
 
     } else if (state === 'shocked') {
       // Wide panicked O_O eyes + gasp mouth
@@ -679,13 +709,15 @@ export class ChibiTextureFactory {
         ctx.fill();
       });
 
-      ctx.fillStyle = '#7c1a22';
-      ctx.beginPath();
-      ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#3b1012';
-      ctx.lineWidth = 4.5;
-      ctx.stroke();
+      if (!isViking) {
+        ctx.fillStyle = '#7c1a22';
+        ctx.beginPath();
+        ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3b1012';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+      }
 
     } else if (state === 'falling') {
       // Dizzy @ @ spiral eyes + scream mouth
@@ -709,13 +741,15 @@ export class ChibiTextureFactory {
         ctx.stroke();
       });
 
-      ctx.fillStyle = '#7c1a22';
-      ctx.beginPath();
-      ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#3b1012';
-      ctx.lineWidth = 4.5;
-      ctx.stroke();
+      if (!isViking) {
+        ctx.fillStyle = '#7c1a22';
+        ctx.beginPath();
+        ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3b1012';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+      }
     }
   }
 

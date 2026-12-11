@@ -24,6 +24,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "10_viking",
+      "name": "10 - Viking",
+      "rosterId": "sumo_roel",
+      "url": "./models/10_viking.glb",
+      "portraitUrl": "./models/thumbs/10_viking.png",
+      "signatureColor": "#5682A3",
+      "targetHeight": 2.8,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "11_prince",
       "name": "11 - Prince",
       "rosterId": "sumo_charly",

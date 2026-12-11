@@ -316,7 +316,7 @@ class SumoModelManager {
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses)
       const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 
@@ -351,12 +351,13 @@ class SumoModelManager {
           return mc;
         }
 
-        // Warm peach subsurface bounce on skin/body/head materials (keep minimal on Prince_TorsoSkin so royal navy sleeves stay true blue!)
+        // Warm peach subsurface bounce on skin/body/head materials (keep balanced on dark-clothed torso atlases!)
         if (/skin|headskin|torsoskin|face|torso/.test(matName) && m.isMeshStandardMaterial) {
           const mc = m.clone();
           const hasDarkSuit = /prince_torsoskin/.test(matName);
+          const hasDarkBreeches = /viking_torsoskin/.test(matName);
           mc.emissive = new THREE.Color(0xd96e46);
-          mc.emissiveIntensity = hasDarkSuit ? 0.03 : 0.14;
+          mc.emissiveIntensity = hasDarkSuit ? 0.03 : (hasDarkBreeches ? 0.08 : 0.14);
           return mc;
         }
 

@@ -61,9 +61,11 @@ export const SUMO_ROSTER = [
     name: 'Roel',
     title: 'The Ring Tactician',
     personality: 'Center Strategist',
-    mawashiColor: 0xd90429, // Crimson Red
-    skinColor: 0xffc4b8,
-    modelId: '05_roel',
+    mawashiColor: 0x5682a3, // 10 - Viking Signature Nordic Steel Blue
+    skinColor: 0xf2bb93,
+    modelId: '10_viking',
+    portraitUrl: './models/thumbs/10_viking.png',
+    preserveOriginalMawashi: true,
     mass: 1.10,
     speed: 1.00,
     aggression: 0.95
