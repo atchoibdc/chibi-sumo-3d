@@ -447,9 +447,11 @@ export class ChibiTextureFactory {
     const isBeast = faceVariant === 'beast';
     const isUnicorn = faceVariant === 'unicorn';
     const isTutu = faceVariant === 'tutu';
+    const isLuchador = faceVariant === 'luchador';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
-    const eyeY = isBeast ? 146 : 186;
+    const eyeY = isBeast ? 146 : (isLuchador ? 182 : 186);
+    const mouthOffsetY = isLuchador ? 42 : 0;
     const hideMouth = isViking || isNinja || isBeast || isCyber;
 
     if (isCyber) {
@@ -564,8 +566,8 @@ export class ChibiTextureFactory {
         });
       });
       ctx.restore();
-    } else if (!isNinja && !isBeast) {
-      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners (omitted on masked Ninja & furry Beast!)
+    } else if (!isNinja && !isBeast && !isLuchador) {
+      // 1B. Coral-pink horizontal blush ovals tucked cleanly below outer eye corners (omitted on masked Ninja, Luchador & furry Beast!)
       [126, 386].forEach(bx => {
         const grad = ctx.createRadialGradient(bx, 236, 4, bx, 236, 28);
         grad.addColorStop(0, 'rgba(235, 142, 132, 0.68)');
@@ -619,8 +621,8 @@ export class ChibiTextureFactory {
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.moveTo(224, 267);
-        ctx.quadraticCurveTo(256, 246, 288, 267);
+        ctx.moveTo(224, 267 + mouthOffsetY);
+        ctx.quadraticCurveTo(256, 246 + mouthOffsetY, 288, 267 + mouthOffsetY);
         ctx.stroke();
       }
     };
@@ -746,6 +748,34 @@ export class ChibiTextureFactory {
           ctx.arc(ex + 8, eyeY + 10, 3.4, 0, Math.PI * 2);
           ctx.fill();
         });
+      } else if (isLuchador) {
+        // 14 - LUCHADOR Expressive Dark-Brown Lucha Eyes (subtle white sclera, warm espresso iris, dark pupil & upper-left catchlight!)
+        [leftX, rightX].forEach(ex => {
+          ctx.fillStyle = '#faf8f6';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 27, 23, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1b120e';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 20.5, 22.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#5c3522';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY + 2.5, 15.5, 16.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#140c09';
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, 9.5, 11.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - 6.5, eyeY - 7.5, 6.5, 6.8, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        });
       } else if (isBeast) {
         // 07 - BEAST Cute Soulful Round Dark-Espresso Bear Eyes cleanly above & flanking the protruding 3D tan snout!
         [leftX, rightX].forEach(ex => {
@@ -832,15 +862,15 @@ export class ChibiTextureFactory {
         if (!hideMouth) {
           ctx.fillStyle = '#6c181d';
           ctx.beginPath();
-          ctx.roundRect(220, 246, 72, 30, 10);
+          ctx.roundRect(220, 246 + mouthOffsetY, 72, 30, 10);
           ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(226, 249, 60, 10);
-          ctx.fillRect(226, 263, 60, 10);
+          ctx.fillRect(226, 249 + mouthOffsetY, 60, 10);
+          ctx.fillRect(226, 263 + mouthOffsetY, 60, 10);
           ctx.strokeStyle = '#3b1012';
           ctx.lineWidth = 4.5;
           ctx.beginPath();
-          ctx.roundRect(220, 246, 72, 30, 10);
+          ctx.roundRect(220, 246 + mouthOffsetY, 72, 30, 10);
           ctx.stroke();
         }
 
@@ -864,7 +894,7 @@ export class ChibiTextureFactory {
           if (!hideMouth) {
             ctx.fillStyle = '#7c1a22';
             ctx.beginPath();
-            ctx.ellipse(256, 262, 18, 22, 0, 0, Math.PI * 2);
+            ctx.ellipse(256, 262 + mouthOffsetY, 18, 22, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#3b1012';
             ctx.lineWidth = 4.5;
@@ -896,7 +926,7 @@ export class ChibiTextureFactory {
             if (!hideMouth) {
               ctx.fillStyle = '#7c1a22';
               ctx.beginPath();
-              ctx.ellipse(256, 264, 24, 16, 0, 0, Math.PI * 2);
+              ctx.ellipse(256, 264 + mouthOffsetY, 24, 16, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#3b1012';
               ctx.lineWidth = 4.5;

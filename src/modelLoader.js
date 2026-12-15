@@ -330,7 +330,7 @@ class SumoModelManager {
       // Queue stylized warm dark-brown outline for main silhouette parts (skip face decals, brows, tiny white shide, translucent lenses, recessed inner ears)
       const skipOutline = isFaceDecal || isGlassLens || /brow|shide|shine|outline|vent|button|earinner|nostril|glow|visorbacking/.test(meshName);
       if (!skipOutline && node.geometry && node.geometry.attributes.aOutlineNormal) {
-        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane|tutu|bow|slipper|ribbon|antenna|bezel|nozzle|thruster|ankle/.test(meshName);
+        const useThin = /rope|knot|trim|fringe|tie|ear|topknot|stud|chain|necklace|bandage|scouter|strap|tab|tail|clasp|buckle|flap|nose|plate|kunai|scroll|wrap|sash|headband|mask|snout|fang|claw|cord|tuft|horn|mane|tutu|bow|slipper|ribbon|antenna|bezel|nozzle|thruster|ankle|lace|wristband|kneepad/.test(meshName);
         outlineTargets.push({ node, useThin });
       }
 

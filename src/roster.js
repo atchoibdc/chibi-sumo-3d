@@ -33,11 +33,13 @@ export const SUMO_ROSTER = [
   {
     id: 'sumo_rr',
     name: 'RR',
-    title: 'Thunder King',
+    title: 'El Rayo Dorado',
     personality: 'Balanced Powerhouse',
-    mawashiColor: 0x2b9348, // Emerald Green
-    skinColor: 0xffd1b3,
-    modelId: '03_rr',
+    mawashiColor: 0x28959c, // 14 - Luchador Signature Teal
+    skinColor: 0xf2bb93,
+    modelId: '14_luchador',
+    portraitUrl: './models/thumbs/14_luchador.png',
+    preserveOriginalMawashi: true,
     mass: 1.20,
     speed: 1.10,
     aggression: 1.30

@@ -99,6 +99,17 @@
       "targetHeight": 2.57,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "14_luchador",
+      "name": "14 - Luchador",
+      "rosterId": "sumo_rr",
+      "url": "./models/14_luchador.glb",
+      "portraitUrl": "./models/thumbs/14_luchador.png",
+      "signatureColor": "#28959C",
+      "targetHeight": 2.66,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }
