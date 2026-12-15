@@ -381,9 +381,12 @@ class GameApp {
     this.particles.clear();
     this.dohyo.reset();
 
-    // 3. Spawn selected wrestlers at safe inner radius
+    // 3. Spawn selected wrestlers at safe inner radius (tighter arena if starting straight in a 1v1 duel!)
     const count = this.activeRoster.length;
-    const spawnRadius = this.dohyo.initialRadius * 0.48;
+    if (count === 2) {
+      this.dohyo.shrinkTo(6.2);
+    }
+    const spawnRadius = count === 2 ? 2.6 : this.dohyo.initialRadius * 0.48;
 
     this.activeRoster.forEach((config, idx) => {
       const angle = (idx / count) * Math.PI * 2;
@@ -477,9 +480,19 @@ class GameApp {
       );
       this.ui.updateRingRadius(newRadius, this.dohyo.initialRadius, survivors);
 
-    } else if (survivors === 1) {
-      // TOURNAMENT CHAMPION FOUND!
-      const winner = aliveSumos[0];
+    } else {
+      // TOURNAMENT CHAMPION FOUND! (No draws allowed — if survivors === 0 edge-case ever occurs, last fighter on ring wins!)
+      const winner = aliveSumos[0] || fallenSumo;
+      winner.isFalling = false;
+      winner.isAlive = true;
+      const wd = Math.sqrt(winner.pos.x * winner.pos.x + winner.pos.z * winner.pos.z);
+      if (wd > this.dohyo.currentRadius - 0.4 && wd > 0.001) {
+        const safeR = Math.max(0.5, this.dohyo.currentRadius - 0.5);
+        winner.pos.x = (winner.pos.x / wd) * safeR;
+        winner.pos.z = (winner.pos.z / wd) * safeR;
+      }
+      winner.pos.y = 0;
+
       this.matchActive = false;
       this.winnerSumo = winner;
       this.matchDuration = (performance.now() - this.matchStartTime) / 1000;
@@ -493,14 +506,6 @@ class GameApp {
 
       // Show floating winner banner directly above the jumping champion (no blocking modal!)
       this.ui.showVictory(winner, this.matchDuration, this.championId);
-
-    } else {
-      // Draw / Sudden death: auto restart after short delay
-      this.matchActive = false;
-      this.ui.showAnnouncement('DOUBLE RING OUT!', 'SUDDEN DEATH RESTART!', 2200);
-      setTimeout(() => {
-        this.startNewMatch();
-      }, 2300);
     }
   }
 
@@ -519,6 +524,15 @@ class GameApp {
 
     // 1. Update AI decisions & Physics only during an active match (paused briefly during Hitstop freeze-frames!)
     if (this.matchActive && !broadcast.hitstopActive) {
+      // 1v1 SUDDEN-DEATH SHRINK: Continuously tighten the dohyo down to 2.6m so 1v1 duels end fast and decisively!
+      const activeAlive = this.sumos.filter(s => s.isAlive && !s.isFalling);
+      if (activeAlive.length === 2 && this.dohyo.targetRadius > 2.6) {
+        const nextR = Math.max(2.6, this.dohyo.targetRadius - 0.55 * dt);
+        this.dohyo.targetRadius = nextR;
+        this.dohyo.isShrinking = true;
+        this.ui.updateRingRadius(this.dohyo.currentRadius, this.dohyo.initialRadius, 2);
+      }
+
       this.ai.update(this.sumos, dt);
       this.physics.update(this.sumos, dt);
     }

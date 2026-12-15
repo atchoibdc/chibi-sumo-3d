@@ -90,4 +90,18 @@ describe('SumoPhysics', () => {
     physics.update([s], 1 / 60);
     expect(onEliminated).toHaveBeenCalledTimes(1);
   });
+
+  it('prevents simultaneous double ring-out draws by sparing the fighter closest to center', () => {
+    const { physics, onEliminated } = makePhysics(5);
+    const closer = makeSumo('closer', 6.1, 0);
+    const farther = makeSumo('farther', -7.2, 0);
+
+    physics.update([closer, farther], 1 / 60);
+
+    expect(onEliminated).toHaveBeenCalledTimes(1);
+    expect(onEliminated).toHaveBeenCalledWith(farther, undefined);
+    expect(farther.isFalling).toBe(true);
+    expect(closer.isFalling).toBe(false);
+    expect(closer.pos.length()).toBeLessThan(5);
+  });
 });

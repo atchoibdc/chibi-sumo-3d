@@ -29,6 +29,7 @@ export class AIController {
   update(sumos, dt) {
     const liveSumos = sumos.filter(s => s.isAlive && !s.isFalling);
     const ringR = this.dohyo.currentRadius;
+    const isDuel = liveSumos.length === 2;
 
     liveSumos.forEach(sumo => {
       let ai = this.states.get(sumo.id);
@@ -51,9 +52,10 @@ export class AIController {
 
       const distFromCenter = Math.sqrt(sumo.pos.x * sumo.pos.x + sumo.pos.z * sumo.pos.z);
 
-      // CRITICAL EMERGENCY: If pushed near the rim, urgently seek ring center! (Unless mid-signature)
+      // CRITICAL EMERGENCY: If pushed near the rim, urgently seek ring center! (Tighter margin in 1v1 so fighters keep attacking!)
       const inSignature = ai.state === 'SIG_WINDUP' || ai.state === 'SIG_ACTIVE';
-      if (distFromCenter > ringR - 2.0 && !sumo.isDashing && !inSignature) {
+      const edgeSeekThreshold = isDuel ? ringR - 1.15 : ringR - 2.0;
+      if (distFromCenter > edgeSeekThreshold && !sumo.isDashing && !inSignature) {
         ai.state = 'SEEK_CENTER';
       }
 
@@ -127,16 +129,17 @@ export class AIController {
             break;
           }
 
-          // Decide whether to Charge Dash or Stalk & Push
+          // Decide whether to Charge Dash or Stalk & Push (more aggressive charges in 1v1!)
           const roll = Math.random();
-          if (roll < 0.45 * sumo.aggression && ai.cooldown <= 0) {
+          const chargeChance = isDuel ? 0.68 : 0.45;
+          if (roll < chargeChance * sumo.aggression && ai.cooldown <= 0) {
             ai.state = 'CHARGE_WINDUP';
-            ai.stateTimer = 0.4 + Math.random() * 0.45;
+            ai.stateTimer = (isDuel ? 0.28 : 0.4) + Math.random() * (isDuel ? 0.25 : 0.45);
             ai.chargeBuild = 0;
             sumo.isCharging = true;
           } else {
             ai.state = 'STALK_TARGET';
-            ai.stateTimer = 1.0 + Math.random() * 1.5;
+            ai.stateTimer = (isDuel ? 0.65 : 1.0) + Math.random() * (isDuel ? 0.6 : 1.5);
           }
           break;
         }
@@ -164,9 +167,9 @@ export class AIController {
           sumo.isAttacking = distToTarget < 3.6;
 
           // In close quarters, transition to rapid push or charge
-          if (distToTarget < 2.2 && ai.cooldown <= 0 && Math.random() < 0.3) {
+          if (distToTarget < (isDuel ? 2.8 : 2.2) && ai.cooldown <= 0 && Math.random() < (isDuel ? 0.55 : 0.3)) {
             ai.state = 'CHARGE_WINDUP';
-            ai.stateTimer = 0.35 + Math.random() * 0.3;
+            ai.stateTimer = (isDuel ? 0.25 : 0.35) + Math.random() * 0.25;
             ai.chargeBuild = 0;
             sumo.isCharging = true;
           }
@@ -198,11 +201,12 @@ export class AIController {
             sumo.isCharging = false;
             sumo.isDashing = true;
             sumo.dashTimer = 0.45;
-            ai.cooldown = 1.5 / sumo.aggression;
+            ai.cooldown = (isDuel ? 0.9 : 1.5) / sumo.aggression;
 
-            const dashPower = (8.5 + sumo.chargeAmount * 7.5) * (sumo.speed * 0.75 + 0.35);
-            sumo.vel.x = Math.sin(sumo.facingAngle) * dashPower;
-            sumo.vel.z = Math.cos(sumo.facingAngle) * dashPower;
+            const dashPower = (isDuel ? 10.5 : 8.5) + sumo.chargeAmount * (isDuel ? 8.5 : 7.5);
+            const scaledDash = dashPower * (sumo.speed * 0.75 + 0.35);
+            sumo.vel.x = Math.sin(sumo.facingAngle) * scaledDash;
+            sumo.vel.z = Math.cos(sumo.facingAngle) * scaledDash;
 
             sound.playSuperDash();
 
