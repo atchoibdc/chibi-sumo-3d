@@ -60,6 +60,8 @@ export class ChibiSumo {
     this.signatureProgress = 0;
     this.isCountering = false;
     this.signatureSpinAngle = 0;
+    this.isCelebrating = false;
+    this.celebrateTimer = 0;
     this.waddleCycle = Math.random() * Math.PI * 2;
     this.idlePhase = Math.random() * Math.PI * 2;
     this.slapTimer = 0;
@@ -247,7 +249,9 @@ export class ChibiSumo {
                         ? 'tutu'
                         : (this.activeModelId && this.activeModelId.includes('luchador'))
                           ? 'luchador'
-                          : 'default';
+                          : (this.activeModelId && this.activeModelId.includes('figleaf'))
+                            ? 'figleaf'
+                            : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,
@@ -1179,6 +1183,29 @@ export class ChibiSumo {
     this.squashVel.set((1 - sx) * 15, (1 - sy) * 15, (1 - sz) * 15);
   }
 
+  // Transition cleanly into joyful jumping victory celebration (zero shaking/teetering!)
+  startVictoryCelebration() {
+    this.isCelebrating = true;
+    this.celebrateTimer = 0;
+    this.isTeetering = false;
+    this.isCharging = false;
+    this.isDashing = false;
+    this.isAttacking = false;
+    this.isCountering = false;
+    this.chargeAmount = 0;
+    this.dashTimer = 0;
+    this.stunTimer = 0;
+    this.slapTimer = 0;
+    this.signatureState = 'none';
+    this.signatureTimer = 0;
+    this.signatureProgress = 0;
+    this.signatureSpinAngle = 0;
+    this.vel.set(0, 0, 0);
+    this.squash.set(1, 1, 1);
+    this.squashVel.set(0, 0, 0);
+    this.drawFace('normal');
+  }
+
   update(dt, elapsedTime) {
     if (!this.isAlive) return;
 
@@ -1225,6 +1252,88 @@ export class ChibiSumo {
         this.isAlive = false;
         this.scene.remove(this.root);
       }
+      return;
+    }
+
+    // 1b. Joyful Victory Celebration Jump Loop (replaces any shaking/combat state when match is won!)
+    if (this.isCelebrating) {
+      this.celebrateTimer += dt;
+
+      // Smoothly turn to face the camera (+Z, facingAngle = 0)
+      let diff = -this.facingAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.facingAngle += diff * Math.min(1, dt * 6.5);
+
+      // Hide combat/sweat overlays cleanly, show warm celebratory gold ring
+      this.sweatDropMat.opacity = 0;
+      this.auraHaloMat.opacity = 0;
+      this.auraRingMesh.material.opacity = 0;
+      if (this.hypeRingMesh && this.hypeRingMat) {
+        this.hypeRingMat.color.setHex(0xffd23f);
+        const pulse = 0.5 + 0.5 * Math.sin(this.celebrateTimer * 6.0);
+        this.hypeRingMat.opacity = 0.45 + pulse * 0.35;
+        const rs = 1.04 + pulse * 0.08;
+        this.hypeRingMesh.scale.set(rs, rs, 1);
+      }
+
+      // Smooth bouncy celebration hop!
+      const hopPhase = this.celebrateTimer * 5.2;
+      const sinHop = Math.abs(Math.sin(hopPhase));
+      const jumpY = Math.pow(sinHop, 0.85) * 0.92;
+      const stretchY = 0.90 + sinHop * 0.16;
+      const squashXZ = 1.06 - sinHop * 0.08;
+
+      this.bodyGroup.scale.set(squashXZ, stretchY, squashXZ);
+      this.bodyGroup.position.set(0, jumpY, 0);
+      this.bodyGroup.rotation.set(0, Math.sin(hopPhase * 0.5) * 0.14, Math.sin(hopPhase * 0.5) * 0.06);
+
+      if (this.isSkinnedRig) {
+        if (this.hipsBone) this.hipsBone.position.y = this.hipsBaseY;
+        if (this.spineBone) this.spineBone.rotation.set(-0.08 * sinHop, 0, 0);
+        if (this.chestBone) this.chestBone.rotation.set(-0.06 * sinHop, 0, 0);
+        if (this.leftLeg && this.rightLeg) {
+          this.leftLeg.rotation.x = 0.24 * sinHop;
+          this.rightLeg.rotation.x = 0.24 * sinHop;
+          if (this.leftShin) this.leftShin.rotation.x = 0.36 * sinHop;
+          if (this.rightShin) this.rightShin.rotation.x = 0.36 * sinHop;
+        }
+        // Cheer with both arms raised HIGH into a celebratory V-pose & pumping joyfully with each jump!
+        // Note: On Unity-exported glTF rigs, LeftUpperArm points (+X, -Y) so +Z rotates UPWARD; RightUpperArm points (-X, -Y) so -Z rotates UPWARD!
+        if (this.leftArm && this.rightArm) {
+          const armRaise = 1.25 + 0.55 * sinHop;
+          this.leftArm.rotation.set(0.10, -0.22, armRaise);
+          this.rightArm.rotation.set(0.10, 0.22, -armRaise);
+          if (this.leftForeArm) this.leftForeArm.rotation.set(0, -0.18, 0.22 + 0.16 * sinHop);
+          if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0.18, -0.22 - 0.16 * sinHop);
+          if (this.leftHand) this.leftHand.rotation.set(0, 0, -0.12);
+          if (this.rightHand) this.rightHand.rotation.set(0, 0, 0.12);
+        }
+      } else {
+        if (this.leftLeg && this.rightLeg) {
+          this.leftLeg.position.y = this.leftLegBaseY;
+          this.rightLeg.position.y = this.rightLegBaseY;
+        }
+        if (this.leftArm && this.rightArm) {
+          const cheerPump = 0.28 * sinHop;
+          this.leftArm.position.z = this.leftArmBaseZ;
+          this.rightArm.position.z = this.rightArmBaseZ;
+          this.leftArm.rotation.set(-2.45 - cheerPump, 0, -0.38);
+          this.rightArm.rotation.set(-2.45 - cheerPump, 0, 0.38);
+          if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
+          if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+          if (this.leftHand) this.leftHand.rotation.set(0, 0, 0);
+          if (this.rightHand) this.rightHand.rotation.set(0, 0, 0);
+        }
+      }
+
+      if (this.topknot) {
+        this.topknot.rotation.x = this.topknotBaseRotX - 0.14 * sinHop;
+        this.topknot.rotation.z = Math.sin(hopPhase) * 0.08;
+      }
+
+      this.root.rotation.y = this.facingAngle;
+      this.root.position.copy(this.pos);
       return;
     }
 
@@ -1337,7 +1446,7 @@ export class ChibiSumo {
       this.auraMesh.scale.set(hs, hs, hs);
       this.auraRingMesh.material.color.setHex(sigMove.color);
       this.auraRingMesh.material.opacity = 0.55;
-      if (this.particles && Math.random() < 0.65) {
+      if (this.particles && Math.random() < 0.22) {
         this.particles.emitChargeSpark(this.pos, inSigWindup ? 0xffd23f : sigMove.color);
       }
     } else if (this.isCharging) {
@@ -1354,12 +1463,12 @@ export class ChibiSumo {
       this.auraRingMesh.scale.set(rs, rs, 1);
 
       this.bodyGroup.position.y = -0.25 * this.chargeAmount;
-      this.bodyGroup.position.x = (Math.random() - 0.5) * 0.07 * this.chargeAmount;
+      this.bodyGroup.position.x = 0;
       if (!this.isTeetering) {
         this.bodyGroup.rotation.x = 0.22 * this.chargeAmount;
       }
 
-      if (this.particles && Math.random() < 0.5) {
+      if (this.particles && Math.random() < 0.18) {
         this.particles.emitChargeSpark(this.pos, this.mawashiColor);
       }
     } else {

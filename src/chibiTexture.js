@@ -448,6 +448,7 @@ export class ChibiTextureFactory {
     const isUnicorn = faceVariant === 'unicorn';
     const isTutu = faceVariant === 'tutu';
     const isLuchador = faceVariant === 'luchador';
+    const isFigLeaf = faceVariant === 'figleaf';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : (isLuchador ? 182 : 186);
@@ -606,13 +607,13 @@ export class ChibiTextureFactory {
         ctx.quadraticCurveTo(244, 254, 256, 270);
         ctx.quadraticCurveTo(268, 254, 280, 270);
         ctx.stroke();
-      } else if (isUnicorn) {
-        // 12 - UNICORN cheeky little smile
-        ctx.strokeStyle = '#8a3f36';
+      } else if (isUnicorn || isFigLeaf) {
+        // 12 - UNICORN & 15 - FIG LEAF cheerful gentle smile
+        ctx.strokeStyle = isFigLeaf ? '#5c2d20' : '#8a3f36';
         ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.moveTo(230, 262);
-        ctx.quadraticCurveTo(256, 290, 282, 262);
+        ctx.quadraticCurveTo(256, 286, 282, 262);
         ctx.stroke();
       } else if (isPrince) {
         ctx.beginPath();

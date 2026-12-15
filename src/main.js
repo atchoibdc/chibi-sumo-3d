@@ -28,6 +28,8 @@ class GameApp {
     this.activeRoster = SUMO_ROSTER.slice(0, 10); // Default 10 fighters
     this.championId = 'sumo_ross';
     this.sumos = [];
+    this.winnerSumo = null;
+    this.winnerProjVec = new THREE.Vector3();
     this.matchActive = false;
     this.matchStartTime = 0;
     this.matchDuration = 0;
@@ -184,27 +186,16 @@ class GameApp {
     this.ai = new AIController(this.dohyo, {
       onSignatureStart: (sumo, move) => {
         this.ui.showSignatureCallout(sumo.name, move);
-        this.spectatorCam.triggerShake(0.32);
       },
-      onSignatureImpact: ({ move, pos, hitCount }) => {
+      onSignatureImpact: ({ move, pos }) => {
         this.particles.emitSignatureFX(pos, move.color, move.id);
-        this.spectatorCam.triggerShake(move.shake * (hitCount > 0 ? 1.0 : 0.6));
-        if (hitCount > 0) {
-          this.director.triggerHitstop(move.hitstop);
-        }
       }
     });
 
     this.physics = new SumoPhysics(
       this.dohyo,
       this.particles,
-      (fallenSumo, killerId) => this.onSumoEliminated(fallenSumo, killerId),
-      {
-        onHeavyImpact: ({ hitstop, shake }) => {
-          if (hitstop > 0) this.director.triggerHitstop(hitstop);
-          if (shake > 0) this.spectatorCam.triggerShake(shake);
-        }
-      }
+      (fallenSumo, killerId) => this.onSumoEliminated(fallenSumo, killerId)
     );
 
     this.ui = new UIManager({
@@ -344,6 +335,7 @@ class GameApp {
       this.scene.remove(s.root);
     });
     this.sumos = [];
+    this.winnerSumo = null;
   }
 
   // Spawn idle breathing wrestlers on the Dohyo while browsing the Landing Screen
@@ -456,16 +448,12 @@ class GameApp {
     const survivors = aliveSumos.length;
     const initialCount = this.activeRoster.length;
 
-    // Broadcast Slow-Mo Zoom on dramatic KO ring-outs & Final 2 showdown!
-    if (survivors === 1) {
-      this.director.triggerSlowMo(0.30, 1.2, fallenSumo.pos);
-    } else if (survivors === 2 && !this.director.finalTwoTriggered) {
+    // Smooth camera focus on Final 2 showdown without slowing down gameplay speed
+    if (survivors === 2 && !this.director.finalTwoTriggered) {
       this.director.finalTwoTriggered = true;
       const midX = (aliveSumos[0].pos.x + aliveSumos[1].pos.x) * 0.5;
       const midZ = (aliveSumos[0].pos.z + aliveSumos[1].pos.z) * 0.5;
-      this.director.triggerSlowMo(0.42, 1.05, { x: midX, y: 1.0, z: midZ });
-    } else if (survivors <= 4 || fallenSumo.id === this.championId) {
-      this.director.triggerSlowMo(0.45, 0.72, fallenSumo.pos);
+      this.director.triggerSlowMo(1.0, 1.0, { x: midX, y: 1.0, z: midZ });
     }
 
     if (survivors > 1) {
@@ -493,24 +481,18 @@ class GameApp {
       // TOURNAMENT CHAMPION FOUND!
       const winner = aliveSumos[0];
       this.matchActive = false;
+      this.winnerSumo = winner;
       this.matchDuration = (performance.now() - this.matchStartTime) / 1000;
+
+      // Stop any combat shaking & launch joyful celebration jump loop!
+      winner.startVictoryCelebration();
+      this.ui.hideSignatureCallout();
 
       sound.playGong();
       sound.playCrowdCheer();
-      this.spectatorCam.triggerShake(1.4);
 
-      const isChampion = this.championId === winner.id;
-      const victoryTitle = isChampion ? `🏆 YOUR CHAMPION ${winner.name} WINS!` : '🏆 YOKOZUNA CHAMPION!';
-
-      this.ui.showAnnouncement(
-        victoryTitle,
-        `${winner.name} CONQUERS THE RING!`,
-        2400
-      );
-
-      setTimeout(() => {
-        this.ui.showVictory(winner, this.matchDuration, this.championId);
-      }, 1800);
+      // Show floating winner banner directly above the jumping champion (no blocking modal!)
+      this.ui.showVictory(winner, this.matchDuration, this.championId);
 
     } else {
       // Draw / Sudden death: auto restart after short delay
@@ -552,15 +534,36 @@ class GameApp {
     // 4. Update Particle Systems (keep particles alive even during subtle hitstop!)
     this.particles.update(broadcast.hitstopActive ? rawDt * 0.25 : dt);
 
-    // 5. Update Dynamic Spectator Camera (gentle orbit if on landing page; silky zoom during slow-mo!)
+    // 5. Update Dynamic Spectator Camera (gentle orbit on landing; smoothly frame celebrating winner!)
     if (!this.matchActive && this.landing && !this.landing.landingScreen.classList.contains('hidden')) {
       this.spectatorCam.orbitAngles.theta += 0.18 * rawDt;
     }
-    this.spectatorCam.setDramaFocus(broadcast.focusPos);
+    if (this.winnerSumo && this.winnerSumo.isCelebrating) {
+      this.spectatorCam.setDramaFocus({
+        x: this.winnerSumo.pos.x,
+        y: 1.6,
+        z: this.winnerSumo.pos.z
+      });
+    } else {
+      this.spectatorCam.setDramaFocus(broadcast.focusPos);
+    }
     this.spectatorCam.update(this.sumos, this.dohyo, dt, rawDt);
 
     // 6. Render 3D Scene
     this.renderer.render(this.scene, this.camera);
+
+    // 7. Track floating victory banner directly above the jumping champion!
+    if (this.winnerSumo && this.winnerSumo.isCelebrating) {
+      this.winnerProjVec.set(
+        this.winnerSumo.pos.x,
+        this.winnerSumo.pos.y + 3.65,
+        this.winnerSumo.pos.z
+      );
+      this.winnerProjVec.project(this.camera);
+      const sx = (this.winnerProjVec.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-this.winnerProjVec.y * 0.5 + 0.5) * window.innerHeight;
+      this.ui.updateVictoryBannerPosition(sx, sy);
+    }
   }
 }
 

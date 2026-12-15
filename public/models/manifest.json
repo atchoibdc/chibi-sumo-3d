@@ -110,6 +110,17 @@
       "targetHeight": 2.66,
       "rotationYOffset": 0,
       "preserveOriginalColors": true
+    },
+    {
+      "id": "15_figleaf",
+      "name": "15 - Fig Leaf",
+      "rosterId": "sumo_james",
+      "url": "./models/15_figleaf.glb",
+      "portraitUrl": "./models/thumbs/15_figleaf.png",
+      "signatureColor": "#6A8E42",
+      "targetHeight": 2.68,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
     }
   ]
 }

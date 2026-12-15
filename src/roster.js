@@ -128,9 +128,11 @@ export const SUMO_ROSTER = [
     title: 'Ozeki Boulder',
     personality: 'Crushing Heavyweight',
     signatureId: 'heavy_slam',
-    mawashiColor: 0xfb8500, // Deep Tangerine
-    skinColor: 0xffcbb2,
-    modelId: '09_james',
+    mawashiColor: 0x6a8e42, // 15 - Fig Leaf Botanical Green
+    skinColor: 0xf2bb93,
+    modelId: '15_figleaf',
+    portraitUrl: './models/thumbs/15_figleaf.png',
+    preserveOriginalMawashi: true,
     mass: 1.35,
     speed: 0.95,
     aggression: 1.15

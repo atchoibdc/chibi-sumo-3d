@@ -11,7 +11,7 @@ export class UIManager {
     this.sigFighterEl = document.getElementById('signature-callout-fighter');
     this.sigMoveEl = document.getElementById('signature-callout-move');
     this.sigCalloutTimer = null;
-    this.victoryModal = document.getElementById('victory-modal');
+    this.victoryBanner = document.getElementById('victory-floating');
     this.winnerNameEl = document.getElementById('winner-name');
     this.winnerTitleEl = document.getElementById('winner-title');
     this.winnerKillsEl = document.getElementById('winner-kills');
@@ -51,15 +51,6 @@ export class UIManager {
         e.stopPropagation();
         this.hideVictory();
         this.callbacks.onRestart();
-      });
-    }
-
-    if (this.victoryModal) {
-      this.victoryModal.addEventListener('click', (e) => {
-        if (e.target === this.victoryModal) {
-          this.hideVictory();
-          this.callbacks.onRestart();
-        }
       });
     }
 
@@ -214,44 +205,49 @@ export class UIManager {
   }
 
   showVictory(winner, durationSec, championId = null) {
-    if (!this.victoryModal) return;
+    if (!this.victoryBanner) return;
 
     const isChampion = championId === winner.id;
     const colorHex = '#' + winner.mawashiColor.toString(16).padStart(6, '0');
     this.winnerNameEl.innerHTML = `${winner.name} ${isChampion ? '⭐' : ''}`;
-    this.winnerTitleEl.textContent = isChampion 
-      ? `🎉 YOUR ROOTED CHAMPION WON! • ${winner.title}`
+    this.winnerTitleEl.textContent = isChampion
+      ? `YOUR CHAMPION! • ${winner.title}`
       : `${winner.title} • ${winner.personality}`;
-    this.winnerKillsEl.textContent = `${winner.kills} Knockout${winner.kills === 1 ? '' : 's'}`;
-    this.matchTimeEl.textContent = `${durationSec.toFixed(1)}s Match Duration`;
+    this.winnerKillsEl.textContent = `${winner.kills} KO${winner.kills === 1 ? '' : 's'}`;
+    this.matchTimeEl.textContent = `${durationSec.toFixed(1)}s`;
 
     if (this.winnerBadgeEl) {
       this.winnerBadgeEl.style.background = colorHex;
     }
 
-    this.victoryModal.classList.add('active');
+    this.victoryBanner.classList.add('active');
 
     // Confetti explosion (library is loaded on demand to keep the first load small)
     import('canvas-confetti').then(({ default: confetti }) => {
       const opts = { disableForReducedMotion: true };
       confetti({
         ...opts,
-        particleCount: isChampion ? 180 : 120,
-        spread: 80,
-        origin: { y: 0.6 }
+        particleCount: isChampion ? 150 : 100,
+        spread: 75,
+        origin: { y: 0.55 }
       });
-      setTimeout(() => {
-        confetti({ ...opts, particleCount: 100, angle: 60, spread: 70, origin: { x: 0.1, y: 0.7 } });
-        confetti({ ...opts, particleCount: 100, angle: 120, spread: 70, origin: { x: 0.9, y: 0.7 } });
-      }, 350);
     }).catch(() => {
       // Confetti is purely cosmetic; ignore load failures (e.g. offline)
     });
   }
 
+  updateVictoryBannerPosition(screenX, screenY) {
+    if (!this.victoryBanner || !this.victoryBanner.classList.contains('active')) return;
+    const padX = 165;
+    const clampedX = Math.max(padX, Math.min(window.innerWidth - padX, screenX));
+    const clampedY = Math.max(150, Math.min(window.innerHeight - 130, screenY));
+    this.victoryBanner.style.left = `${clampedX}px`;
+    this.victoryBanner.style.top = `${clampedY}px`;
+  }
+
   hideVictory() {
-    if (this.victoryModal) {
-      this.victoryModal.classList.remove('active');
+    if (this.victoryBanner) {
+      this.victoryBanner.classList.remove('active');
     }
   }
 }

@@ -35,8 +35,9 @@ export class SpectatorCamera {
     if (targetSumo) this.targetSumo = targetSumo;
   }
 
-  triggerShake(intensity = 0.5) {
-    this.shakeIntensity = Math.min(this.shakeIntensity + intensity, 1.6);
+  triggerShake() {
+    // Camera shake disabled for smooth, vibration-free viewing
+    this.shakeIntensity = 0;
   }
 
   setupOrbitListeners() {
@@ -171,19 +172,8 @@ export class SpectatorCamera {
     this.currentPos.lerp(this.targetPos, Math.min(1, camDt * lerpSpeed));
     this.currentLookAt.lerp(this.lookAtTarget, Math.min(1, camDt * lerpSpeed));
 
-    // 3. Screen shake calculation
-    let shakeOffset = new THREE.Vector3(0, 0, 0);
-    if (this.shakeIntensity > 0) {
-      shakeOffset.set(
-        (Math.random() - 0.5) * this.shakeIntensity,
-        (Math.random() - 0.5) * this.shakeIntensity,
-        (Math.random() - 0.5) * this.shakeIntensity
-      );
-      this.shakeIntensity = Math.max(0, this.shakeIntensity - this.shakeDecay * camDt);
-    }
-
-    // 4. Apply to camera
-    this.camera.position.copy(this.currentPos).add(shakeOffset);
+    // 3. Apply smoothly to camera (no screen shake / vibration)
+    this.camera.position.copy(this.currentPos);
     this.camera.lookAt(this.currentLookAt);
   }
 }

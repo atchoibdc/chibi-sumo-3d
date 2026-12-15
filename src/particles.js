@@ -5,6 +5,8 @@ export class ParticleSystem {
     this.scene = scene;
     // Quality scaler (1 = full effects, lower = fewer particles on weak devices)
     this.density = 1;
+    this.maxParticles = 90;
+    this.maxShockwaves = 12;
     this.particles = [];
     this.rockDebris = [];
     this.shockwaves = [];
@@ -44,6 +46,7 @@ export class ParticleSystem {
 
   // Sunlit salt/sand puff when waddling or dashing
   emitDustPuff(pos) {
+    if (this.particles.length >= this.maxParticles) return;
     const mesh = new THREE.Mesh(this.puffGeo, this.puffMat.clone());
     mesh.position.set(
       pos.x + (Math.random() - 0.5) * 0.25,
@@ -70,6 +73,7 @@ export class ParticleSystem {
 
   // Energy sparks when a chibi is charging up a super push
   emitChargeSpark(pos, color = 0xffd23f) {
+    if (this.particles.length >= this.maxParticles) return;
     const mat = this.sparkMat.clone();
     mat.color.setHex(color);
     const mesh = new THREE.Mesh(this.sparkGeo, mat);
@@ -99,28 +103,33 @@ export class ParticleSystem {
   // Vibrant arcade hit stars & dual shockwave on sumo collision
   emitClashFX(pos, force = 1.0) {
     // 1. Expanding Golden-Amber Ground Shockwave Ring
-    const shockMat = new THREE.MeshBasicMaterial({
-      color: 0xffbe0b,
-      transparent: true,
-      opacity: 0.88,
-      side: THREE.DoubleSide,
-      depthWrite: false
-    });
-    const shockMesh = new THREE.Mesh(this.shockwaveGeo, shockMat);
-    shockMesh.position.set(pos.x, pos.y + 0.06, pos.z);
-    this.scene.add(shockMesh);
+    if (this.shockwaves.length < this.maxShockwaves) {
+      const shockMat = new THREE.MeshBasicMaterial({
+        color: 0xffbe0b,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const shockMesh = new THREE.Mesh(this.shockwaveGeo, shockMat);
+      shockMesh.position.set(pos.x, pos.y + 0.06, pos.z);
+      this.scene.add(shockMesh);
 
-    this.shockwaves.push({
-      mesh: shockMesh,
-      scale: 0.32,
-      maxScale: 2.35 * Math.min(force, 2.0),
-      speed: 8.5,
-      opacity: 0.88
-    });
+      this.shockwaves.push({
+        mesh: shockMesh,
+        scale: 0.32,
+        maxScale: 2.35 * Math.min(force, 2.0),
+        speed: 8.5,
+        opacity: 0.88
+      });
+    }
 
     // 2. Vibrant Multi-Color Impact Stars flying outwards
     const starPalette = [0xffbe0b, 0xff006e, 0x3a86ff, 0xffffff];
-    const starCount = Math.max(2, Math.floor((6 + force * 4) * this.density));
+    const starCount = Math.min(
+      Math.max(0, this.maxParticles - this.particles.length),
+      Math.max(2, Math.floor((4 + force * 3) * this.density))
+    );
     for (let i = 0; i < starCount; i++) {
       const starMat = new THREE.MeshBasicMaterial({
         color: starPalette[i % starPalette.length],
@@ -157,6 +166,7 @@ export class ParticleSystem {
     const maxScale = style === 'heavy_slam' ? 5.2 : (style === 'counter_throw' ? 3.8 : 3.0);
 
     for (let r = 0; r < ringCount; r++) {
+      if (this.shockwaves.length >= this.maxShockwaves) break;
       const shockMat = new THREE.MeshBasicMaterial({
         color: r === 0 ? color : 0xffffff,
         transparent: true,
@@ -177,7 +187,10 @@ export class ParticleSystem {
       });
     }
 
-    const sparkCount = Math.max(4, Math.floor((style === 'heavy_slam' ? 16 : 10) * this.density));
+    const sparkCount = Math.min(
+      Math.max(0, this.maxParticles - this.particles.length),
+      Math.max(4, Math.floor((style === 'heavy_slam' ? 10 : 7) * this.density))
+    );
     for (let i = 0; i < sparkCount; i++) {
       const starMat = new THREE.MeshBasicMaterial({
         color: i % 3 === 0 ? 0xffffff : color,
