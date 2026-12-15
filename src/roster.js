@@ -7,6 +7,7 @@ export const SUMO_ROSTER = [
     name: 'Ross',
     title: 'The Iron Wall',
     personality: 'Super Heavy Tank',
+    signatureId: 'heavy_slam',
     mawashiColor: 0x70499b, // 01 - Yokozuna Signature Royal Plum Purple
     skinColor: 0xf2bb93,
     modelId: '01_yokozuna',
@@ -21,6 +22,7 @@ export const SUMO_ROSTER = [
     name: 'Lew',
     title: 'Swift Hayate',
     personality: 'Speed Demon',
+    signatureId: 'palm_barrage',
     mawashiColor: 0xe0ab42, // 04 - Punk Signature Gold
     skinColor: 0xf2bb93,
     modelId: '04_punk',
@@ -35,6 +37,7 @@ export const SUMO_ROSTER = [
     name: 'RR',
     title: 'El Rayo Dorado',
     personality: 'Balanced Powerhouse',
+    signatureId: 'tornado_lariat',
     mawashiColor: 0x28959c, // 14 - Luchador Signature Teal
     skinColor: 0xf2bb93,
     modelId: '14_luchador',
@@ -49,6 +52,7 @@ export const SUMO_ROSTER = [
     name: 'Charly',
     title: 'Mochi Master',
     personality: 'Elastic Trickster',
+    signatureId: 'counter_throw',
     mawashiColor: 0x2e5aa6, // 11 - Prince Signature Saiyan Royal Blue
     skinColor: 0xf2bb93,
     modelId: '11_prince',
@@ -63,6 +67,7 @@ export const SUMO_ROSTER = [
     name: 'Roel',
     title: 'The Ring Tactician',
     personality: 'Center Strategist',
+    signatureId: 'counter_throw',
     mawashiColor: 0x5682a3, // 10 - Viking Signature Nordic Steel Blue
     skinColor: 0xf2bb93,
     modelId: '10_viking',
@@ -77,6 +82,7 @@ export const SUMO_ROSTER = [
     name: 'Philip',
     title: 'Wild Fireball',
     personality: 'Relentless Berserker',
+    signatureId: 'tornado_lariat',
     mawashiColor: 0xf28fb4, // 13 - Tutu Signature Ballerina Pink
     skinColor: 0xf2bb93,
     modelId: '13_tutu',
@@ -91,6 +97,7 @@ export const SUMO_ROSTER = [
     name: 'Junnie',
     title: 'The Iron Bulldozer',
     personality: 'Linear Pusher',
+    signatureId: 'heavy_slam',
     mawashiColor: 0x9e3b35, // 08 - Ninja Signature Shinobi Crimson
     skinColor: 0xf2bb93,
     modelId: '08_ninja',
@@ -105,6 +112,7 @@ export const SUMO_ROSTER = [
     name: 'XTian',
     title: 'Counter Striker',
     personality: 'Agile Flanker',
+    signatureId: 'palm_barrage',
     mawashiColor: 0xb56b3a, // 07 - Beast Signature Grizzly Chestnut-Bronze
     skinColor: 0x9f6741,
     modelId: '07_beast',
@@ -119,6 +127,7 @@ export const SUMO_ROSTER = [
     name: 'James',
     title: 'Ozeki Boulder',
     personality: 'Crushing Heavyweight',
+    signatureId: 'heavy_slam',
     mawashiColor: 0xfb8500, // Deep Tangerine
     skinColor: 0xffcbb2,
     modelId: '09_james',
@@ -131,6 +140,7 @@ export const SUMO_ROSTER = [
     name: 'George',
     title: 'Tornado Chibi',
     personality: 'Spinning Shover',
+    signatureId: 'tornado_lariat',
     mawashiColor: 0x06d6a0, // Jade Mint
     skinColor: 0xffe0c8,
     modelId: '10_george',
@@ -143,6 +153,7 @@ export const SUMO_ROSTER = [
     name: 'Peter',
     title: 'Grand Maestro',
     personality: 'Veteran Balance',
+    signatureId: 'counter_throw',
     mawashiColor: 0x800f2f, // Deep Burgundy
     skinColor: 0xffc4b8,
     modelId: '11_peter',
@@ -155,6 +166,7 @@ export const SUMO_ROSTER = [
     name: 'Franz',
     title: 'The Cyber Titan',
     personality: 'Relentless Power',
+    signatureId: 'heavy_slam',
     mawashiColor: 0x44e2ff, // 02 - Cyber Signature Electric Cyan
     skinColor: 0xb4c4d4,
     modelId: '02_cyber',
@@ -169,6 +181,7 @@ export const SUMO_ROSTER = [
     name: 'Lowe',
     title: 'The Cobalt Gale',
     personality: 'Dynamic Striker',
+    signatureId: 'palm_barrage',
     mawashiColor: 0xf4a6c8, // 12 - Unicorn Signature Pastel Pink
     skinColor: 0xf7c9a4,
     modelId: '12_unicorn',

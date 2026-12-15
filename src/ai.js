@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { sound } from './audio.js';
+import { getSignatureMove } from './signatures.js';
 
 export class AIController {
-  constructor(dohyo) {
+  constructor(dohyo, options = {}) {
     this.dohyo = dohyo;
+    this.onSignatureStart = options.onSignatureStart || null;
+    this.onSignatureImpact = options.onSignatureImpact || null;
     // Map of sumo.id -> AI runtime state
     this.states = new Map();
   }
@@ -17,7 +20,9 @@ export class AIController {
       turnSpeed: 6.0 * sumo.speed,
       desiredAngle: sumo.facingAngle,
       circleDir: Math.random() > 0.5 ? 1 : -1,
-      cooldown: 0.5 + Math.random() * 0.8
+      cooldown: 0.5 + Math.random() * 0.8,
+      sigSlamFired: false,
+      sigPulseTimer: 0
     });
   }
 
@@ -34,6 +39,10 @@ export class AIController {
 
       if (sumo.stunTimer > 0) {
         sumo.isAttacking = false;
+        if (sumo.signatureState && sumo.signatureState !== 'none') {
+          this.clearSignatureState(sumo);
+          ai.state = 'DECIDING';
+        }
         return; // Stunned from clash
       }
 
@@ -42,9 +51,50 @@ export class AIController {
 
       const distFromCenter = Math.sqrt(sumo.pos.x * sumo.pos.x + sumo.pos.z * sumo.pos.z);
 
-      // CRITICAL EMERGENCY: If pushed near the rim, urgently seek ring center!
-      if (distFromCenter > ringR - 2.0 && !sumo.isDashing) {
+      // CRITICAL EMERGENCY: If pushed near the rim, urgently seek ring center! (Unless mid-signature)
+      const inSignature = ai.state === 'SIG_WINDUP' || ai.state === 'SIG_ACTIVE';
+      if (distFromCenter > ringR - 2.0 && !sumo.isDashing && !inSignature) {
         ai.state = 'SEEK_CENTER';
+      }
+
+      // HYPE FULL TRIGGER: When Hype hits 100% and a target is in signature range, unleash archetype signature!
+      if (
+        !inSignature &&
+        !sumo.isTeetering &&
+        !sumo.isDashing &&
+        (sumo.hype || 0) >= 100 &&
+        liveSumos.length > 1
+      ) {
+        const move = getSignatureMove(sumo.signatureId);
+        const sigTarget = liveSumos.find(s => s.id === ai.targetId) ||
+          liveSumos.find(s => s.id !== sumo.id);
+        if (sigTarget) {
+          const sdx = sigTarget.pos.x - sumo.pos.x;
+          const sdz = sigTarget.pos.z - sumo.pos.z;
+          const sDist = Math.sqrt(sdx * sdx + sdz * sdz);
+          if (sDist <= move.triggerRange) {
+            ai.targetId = sigTarget.id;
+            ai.desiredAngle = Math.atan2(sdx, sdz);
+            ai.state = 'SIG_WINDUP';
+            ai.stateTimer = move.windup;
+            ai.sigSlamFired = false;
+            ai.sigPulseTimer = 0;
+
+            sumo.hype = 0;
+            sumo.isCharging = false;
+            sumo.isAttacking = false;
+            sumo.signatureState = 'windup';
+            sumo.signatureTimer = move.windup;
+            sumo.signatureDuration = move.windup;
+            sumo.signatureProgress = 0;
+            sumo.isCountering = false;
+            sumo.drawFace('charging');
+
+            if (this.onSignatureStart) {
+              this.onSignatureStart(sumo, move);
+            }
+          }
+        }
       }
 
       // State Machine
@@ -162,6 +212,167 @@ export class AIController {
           break;
         }
 
+        case 'SIG_WINDUP': {
+          const move = getSignatureMove(sumo.signatureId);
+          const target = liveSumos.find(s => s.id === ai.targetId);
+          if (target && target.isAlive) {
+            ai.desiredAngle = Math.atan2(target.pos.x - sumo.pos.x, target.pos.z - sumo.pos.z);
+          }
+
+          sumo.vel.multiplyScalar(0.82);
+          sumo.signatureTimer = Math.max(0, ai.stateTimer);
+          sumo.signatureProgress = 1 - (sumo.signatureTimer / Math.max(0.01, move.windup));
+
+          if (ai.stateTimer <= 0) {
+            ai.state = 'SIG_ACTIVE';
+            ai.stateTimer = move.duration;
+            sumo.signatureState = 'active';
+            sumo.signatureTimer = move.duration;
+            sumo.signatureDuration = move.duration;
+            sumo.signatureProgress = 0;
+            sumo.isAttacking = true;
+            sumo.isCountering = move.id === 'counter_throw';
+
+            if (move.id === 'tornado_lariat') {
+              sumo.isDashing = true;
+              sumo.dashTimer = move.duration;
+              sumo.vel.x = Math.sin(sumo.facingAngle) * move.dashSpeed;
+              sumo.vel.z = Math.cos(sumo.facingAngle) * move.dashSpeed;
+              sound.playSuperDash();
+            } else if (move.id === 'heavy_slam') {
+              // Short forward hop toward opponent before belly slam!
+              sumo.vel.x = Math.sin(sumo.facingAngle) * 5.2;
+              sumo.vel.z = Math.cos(sumo.facingAngle) * 5.2;
+              sound.playSuperDash();
+            } else if (move.id === 'palm_barrage') {
+              sumo.slapTimer = move.duration;
+              sound.playSuperDash();
+            } else if (move.id === 'counter_throw') {
+              sumo.vel.multiplyScalar(0.3);
+            }
+          }
+          break;
+        }
+
+        case 'SIG_ACTIVE': {
+          const move = getSignatureMove(sumo.signatureId);
+          const target = liveSumos.find(s => s.id === ai.targetId);
+          if (target && target.isAlive && move.id !== 'tornado_lariat') {
+            ai.desiredAngle = Math.atan2(target.pos.x - sumo.pos.x, target.pos.z - sumo.pos.z);
+          }
+
+          sumo.signatureTimer = Math.max(0, ai.stateTimer);
+          sumo.signatureProgress = 1 - (sumo.signatureTimer / Math.max(0.01, move.duration));
+
+          if (move.id === 'heavy_slam') {
+            // Seismic Belly Slam detonates at 48% progress on landing!
+            if (!ai.sigSlamFired && sumo.signatureProgress >= 0.48) {
+              ai.sigSlamFired = true;
+              sumo.vel.multiplyScalar(0.2);
+              sumo.applySquash(1.38, 0.58, 1.38);
+              sound.playBellyBump(2.4);
+
+              let hitCount = 0;
+              liveSumos.forEach(other => {
+                if (other.id === sumo.id) return;
+                const dx = other.pos.x - sumo.pos.x;
+                const dz = other.pos.z - sumo.pos.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist < move.shockRadius && dist > 0.001) {
+                  const falloff = 1.0 - (dist / move.shockRadius) * 0.45;
+                  const push = (move.shockForce * falloff) / Math.max(0.7, other.mass);
+                  other.vel.x += (dx / dist) * push;
+                  other.vel.z += (dz / dist) * push;
+                  other.stunTimer = 0.48;
+                  other.drawFace('shocked');
+                  other.applySquash(1.28, 0.7, 1.28);
+                  hitCount += 1;
+                }
+              });
+
+              if (this.onSignatureImpact) {
+                this.onSignatureImpact({
+                  sumo,
+                  move,
+                  pos: sumo.pos,
+                  hitCount
+                });
+              }
+            }
+          } else if (move.id === 'tornado_lariat') {
+            // Keep steering slightly toward target during spinning rush
+            if (target && target.isAlive) {
+              const dx = target.pos.x - sumo.pos.x;
+              const dz = target.pos.z - sumo.pos.z;
+              const dist = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
+              sumo.vel.x += (dx / dist) * 14.0 * dt;
+              sumo.vel.z += (dz / dist) * 14.0 * dt;
+            }
+          } else if (move.id === 'palm_barrage') {
+            // Advance steadily & fire rapid open-palm tsuppari shock-pulses
+            sumo.vel.x += Math.sin(sumo.facingAngle) * 7.5 * dt;
+            sumo.vel.z += Math.cos(sumo.facingAngle) * 7.5 * dt;
+            sumo.slapTimer = Math.max(sumo.slapTimer, 0.2);
+
+            ai.sigPulseTimer -= dt;
+            if (ai.sigPulseTimer <= 0) {
+              ai.sigPulseTimer = move.pulseInterval;
+              const fx = Math.sin(sumo.facingAngle);
+              const fz = Math.cos(sumo.facingAngle);
+              let hitCount = 0;
+
+              liveSumos.forEach(other => {
+                if (other.id === sumo.id) return;
+                const dx = other.pos.x - sumo.pos.x;
+                const dz = other.pos.z - sumo.pos.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist < move.reach && dist > 0.001) {
+                  const dot = (dx * fx + dz * fz) / dist;
+                  if (dot > 0.32) {
+                    const push = move.pulseForce / Math.max(0.75, other.mass);
+                    other.vel.x += fx * push;
+                    other.vel.z += fz * push;
+                    other.stunTimer = 0.24;
+                    other.drawFace('shocked');
+                    other.applySquash(1.22, 0.78, 1.22);
+                    hitCount += 1;
+                  }
+                }
+              });
+
+              if (hitCount > 0) {
+                sound.playBellyBump(1.45);
+                if (this.onSignatureImpact) {
+                  this.onSignatureImpact({
+                    sumo,
+                    move,
+                    pos: new THREE.Vector3(
+                      sumo.pos.x + fx * 1.35,
+                      sumo.pos.y + 0.6,
+                      sumo.pos.z + fz * 1.35
+                    ),
+                    hitCount
+                  });
+                }
+              }
+            }
+          } else if (move.id === 'counter_throw') {
+            // Hold braced stance waiting for parry (or exit early if physics already triggered counter)
+            sumo.vel.multiplyScalar(0.84);
+            if (!sumo.isCountering) {
+              ai.stateTimer = 0;
+            }
+          }
+
+          if (ai.stateTimer <= 0) {
+            this.clearSignatureState(sumo);
+            ai.cooldown = 1.1;
+            ai.state = 'RECOVER';
+            ai.stateTimer = 0.42;
+          }
+          break;
+        }
+
         case 'RECOVER': {
           sumo.isAttacking = sumo.isDashing;
           if (ai.stateTimer <= 0) {
@@ -184,6 +395,15 @@ export class AIController {
       while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
       sumo.facingAngle += angleDiff * Math.min(1.0, ai.turnSpeed * dt);
     });
+  }
+
+  clearSignatureState(sumo) {
+    sumo.signatureState = 'none';
+    sumo.signatureTimer = 0;
+    sumo.signatureDuration = 0;
+    sumo.signatureProgress = 0;
+    sumo.isCountering = false;
+    sumo.isAttacking = false;
   }
 
   // Tactical target scoring: prioritize sumos close to the edge or nearest

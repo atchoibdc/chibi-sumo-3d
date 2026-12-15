@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ChibiTextureFactory } from './chibiTexture.js';
 import { SumoModelLoader } from './modelLoader.js';
+import { getSignatureMove } from './signatures.js';
 
 function smoothstep(edge0, edge1, x) {
   const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
@@ -20,6 +21,7 @@ export class ChibiSumo {
     this.speed = config.speed || 1.0;
     this.aggression = config.aggression || 1.0;
     this.personality = config.personality || 'Balanced';
+    this.signatureId = config.signatureId || 'heavy_slam';
     this.isChampion = Boolean(config.isChampion);
     this.modelId = config.modelId || null;
     this.portraitUrl = config.portraitUrl || null;
@@ -51,6 +53,13 @@ export class ChibiSumo {
     this.attackBlend = 0;
     this.dashTimer = 0;
     this.stunTimer = 0;
+    this.hype = 0;
+    this.signatureState = 'none';
+    this.signatureTimer = 0;
+    this.signatureDuration = 0;
+    this.signatureProgress = 0;
+    this.isCountering = false;
+    this.signatureSpinAngle = 0;
     this.waddleCycle = Math.random() * Math.PI * 2;
     this.idlePhase = Math.random() * Math.PI * 2;
     this.slapTimer = 0;
@@ -1014,6 +1023,21 @@ export class ChibiSumo {
     this.auraRingMesh.position.y = 0.04;
     this.bodyGroup.add(this.auraRingMesh);
 
+    // World-space Hype / Spirit Meter Ground Aura Ring (stays flat on the dohyo!)
+    const sigMove = getSignatureMove(this.signatureId);
+    const hypeRingGeo = new THREE.RingGeometry(1.06, 1.24, 36);
+    hypeRingGeo.rotateX(-Math.PI / 2);
+    this.hypeRingMat = new THREE.MeshBasicMaterial({
+      color: sigMove.color,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    this.hypeRingMesh = new THREE.Mesh(hypeRingGeo, this.hypeRingMat);
+    this.hypeRingMesh.position.y = 0.045;
+    this.root.add(this.hypeRingMesh);
+
     const sweatGroup = new THREE.Group();
     const sweatCone = new THREE.Mesh(
       new THREE.ConeGeometry(0.085, 0.22, 10),
@@ -1184,6 +1208,7 @@ export class ChibiSumo {
 
       if (this.contactShadowMesh) this.contactShadowMesh.visible = false;
       if (this.championRingMesh) this.championRingMesh.visible = false;
+      if (this.hypeRingMesh) this.hypeRingMesh.visible = false;
 
       this.root.rotation.x += 4.5 * dt;
       this.root.rotation.y += 6.0 * dt;
@@ -1274,14 +1299,56 @@ export class ChibiSumo {
     this.squash.z += this.squashVel.z * dt;
     this.bodyGroup.scale.copy(this.squash);
 
-    // 6. Charging aura visual & deep Tachiai crouch
-    if (this.isCharging) {
+    // 6. World-Space Hype Ground Ring + Charging / Signature Aura Visuals
+    const sigMove = getSignatureMove(this.signatureId);
+    const inSigWindup = this.signatureState === 'windup';
+    const inSigActive = this.signatureState === 'active';
+
+    if (this.hypeRingMesh && this.hypeRingMat) {
+      if (inSigWindup || inSigActive) {
+        this.hypeRingMat.color.setHex(inSigWindup ? 0xffd23f : sigMove.color);
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 22);
+        this.hypeRingMat.opacity = 0.62 + pulse * 0.32;
+        const s = 1.06 + pulse * 0.14;
+        this.hypeRingMesh.scale.set(s, s, 1);
+      } else if (this.hype >= 100) {
+        this.hypeRingMat.color.setHex(0xffd23f);
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 11);
+        this.hypeRingMat.opacity = 0.52 + pulse * 0.36;
+        const s = 1.02 + pulse * 0.10;
+        this.hypeRingMesh.scale.set(s, s, 1);
+      } else if (this.hype >= 15) {
+        const frac = (this.hype - 15) / 85;
+        this.hypeRingMat.color.setHex(sigMove.color);
+        this.hypeRingMat.opacity = 0.12 + frac * 0.34;
+        const s = 0.86 + frac * 0.16;
+        this.hypeRingMesh.scale.set(s, s, 1);
+      } else {
+        this.hypeRingMat.opacity = 0;
+      }
+    }
+
+    if (inSigWindup || inSigActive) {
+      this.drawFace(inSigWindup ? 'charging' : 'slap');
+      this.auraHaloMat.color.setHex(inSigWindup ? 0xffd23f : sigMove.color);
+      this.auraHaloMat.opacity = inSigWindup ? 0.82 : 0.65;
+      this.auraMesh.rotation.y += (inSigActive ? 14.0 : 9.0) * dt;
+      const hs = 1.12 + Math.sin(elapsedTime * 28) * 0.08;
+      this.auraMesh.scale.set(hs, hs, hs);
+      this.auraRingMesh.material.color.setHex(sigMove.color);
+      this.auraRingMesh.material.opacity = 0.55;
+      if (this.particles && Math.random() < 0.65) {
+        this.particles.emitChargeSpark(this.pos, inSigWindup ? 0xffd23f : sigMove.color);
+      }
+    } else if (this.isCharging) {
       this.drawFace('charging');
+      this.auraHaloMat.color.setHex(this.mawashiColor);
       this.auraHaloMat.opacity = 0.55 + this.chargeAmount * 0.40;
       this.auraMesh.rotation.y += 6.5 * dt;
       const s = 1.0 + this.chargeAmount * 0.22 + Math.sin(elapsedTime * 30) * 0.05;
       this.auraMesh.scale.set(s, s, s);
 
+      this.auraRingMesh.material.color.setHex(this.mawashiColor);
       this.auraRingMesh.material.opacity = 0.45 + this.chargeAmount * 0.4;
       const rs = 0.9 + Math.sin(elapsedTime * 18) * 0.15 + this.chargeAmount * 0.25;
       this.auraRingMesh.scale.set(rs, rs, 1);
@@ -1299,6 +1366,9 @@ export class ChibiSumo {
       this.auraHaloMat.opacity = 0;
       this.auraRingMesh.material.opacity = 0;
       this.bodyGroup.position.x = 0;
+      if (this.hype >= 100 && this.particles && Math.random() < 0.14) {
+        this.particles.emitChargeSpark(this.pos, 0xffd23f);
+      }
     }
 
     // 7. Waddling vs. Sumo Idle Breathing Stance (Full Skinned Bone Bending!)
@@ -1489,6 +1559,64 @@ export class ChibiSumo {
           }
         }
       }
+    }
+
+    // 8b. Signature Move 3D Bone & Body Overrides (Heavy Slam, Tornado Lariat, Palm Barrage, Counter Throw!)
+    if (inSigWindup || inSigActive) {
+      if (this.signatureId === 'heavy_slam') {
+        if (inSigWindup) {
+          this.bodyGroup.position.y = -0.26 * this.signatureProgress;
+          this.bodyGroup.rotation.x = 0.26 * this.signatureProgress;
+        } else {
+          // Parabolic hop up to 0.52 progress, then seismic drop!
+          const hopArc = this.signatureProgress < 0.52
+            ? Math.sin((this.signatureProgress / 0.52) * Math.PI)
+            : 0;
+          this.bodyGroup.position.y = hopArc * 1.35;
+          this.bodyGroup.rotation.x = this.signatureProgress < 0.52 ? -0.28 * hopArc : 0.22;
+          if (this.leftArm && this.rightArm && hopArc > 0.05) {
+            if (this.isSkinnedRig) {
+              this.leftArm.rotation.set(-0.55, -0.2, -0.75);
+              this.rightArm.rotation.set(-0.55, 0.2, 0.75);
+            } else {
+              this.leftArm.rotation.set(-2.3, 0, -0.45);
+              this.rightArm.rotation.set(-2.3, 0, 0.45);
+            }
+          }
+        }
+      } else if (this.signatureId === 'tornado_lariat') {
+        if (inSigWindup) {
+          this.signatureSpinAngle = -0.65 * this.signatureProgress;
+          this.bodyGroup.rotation.y = this.signatureSpinAngle;
+        } else {
+          this.signatureSpinAngle += sigMove.spinRate * dt;
+          this.bodyGroup.rotation.y = this.signatureSpinAngle;
+          this.bodyGroup.rotation.x = 0.14;
+          if (this.leftArm && this.rightArm) {
+            if (this.isSkinnedRig) {
+              this.leftArm.rotation.set(0, 0, -0.25);
+              this.rightArm.rotation.set(0, 0, 0.25);
+              if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
+              if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+            } else {
+              this.leftArm.rotation.set(0, 0, -1.45);
+              this.rightArm.rotation.set(0, 0, 1.45);
+              if (this.leftForeArm) this.leftForeArm.rotation.set(0, 0, 0);
+              if (this.rightForeArm) this.rightForeArm.rotation.set(0, 0, 0);
+            }
+          }
+        }
+      } else if (this.signatureId === 'palm_barrage' && inSigActive) {
+        const turbo = Math.sin(elapsedTime * 48);
+        this.bodyGroup.rotation.y = turbo * 0.20;
+        this.bodyGroup.rotation.x = 0.18;
+      } else if (this.signatureId === 'counter_throw') {
+        this.bodyGroup.position.y = -0.18;
+        this.bodyGroup.rotation.x = -0.12;
+        this.bodyGroup.rotation.z = Math.sin(elapsedTime * 16) * 0.04;
+      }
+    } else {
+      this.signatureSpinAngle = 0;
     }
 
     // 9. Root orientation and position

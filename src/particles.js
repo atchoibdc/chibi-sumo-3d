@@ -151,6 +151,64 @@ export class ParticleSystem {
     }
   }
 
+  // Dramatic archetype signature move burst VFX (Heavy Slam, Tornado Lariat, Palm Barrage, Counter Throw)
+  emitSignatureFX(pos, color = 0xffbe0b, style = 'heavy_slam') {
+    const ringCount = style === 'heavy_slam' ? 2 : 1;
+    const maxScale = style === 'heavy_slam' ? 5.2 : (style === 'counter_throw' ? 3.8 : 3.0);
+
+    for (let r = 0; r < ringCount; r++) {
+      const shockMat = new THREE.MeshBasicMaterial({
+        color: r === 0 ? color : 0xffffff,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const shockMesh = new THREE.Mesh(this.shockwaveGeo, shockMat);
+      shockMesh.position.set(pos.x, (pos.y || 0) + 0.08 + r * 0.04, pos.z);
+      this.scene.add(shockMesh);
+
+      this.shockwaves.push({
+        mesh: shockMesh,
+        scale: 0.35 + r * 0.25,
+        maxScale: maxScale * (1 - r * 0.18),
+        speed: style === 'heavy_slam' ? 11.5 : 9.5,
+        opacity: 0.92
+      });
+    }
+
+    const sparkCount = Math.max(4, Math.floor((style === 'heavy_slam' ? 16 : 10) * this.density));
+    for (let i = 0; i < sparkCount; i++) {
+      const starMat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? 0xffffff : color,
+        transparent: true,
+        opacity: 0.96
+      });
+      const star = new THREE.Mesh(this.starGeo, starMat);
+      star.position.set(pos.x, (pos.y || 0) + 0.45, pos.z);
+      this.scene.add(star);
+
+      const angle = (i / sparkCount) * Math.PI * 2 + Math.random() * 0.3;
+      const speed = 3.6 + Math.random() * 4.4;
+      this.particles.push({
+        mesh: star,
+        vel: new THREE.Vector3(Math.cos(angle) * speed, 2.2 + Math.random() * 2.8, Math.sin(angle) * speed),
+        rot: new THREE.Vector3(Math.random() * 10, Math.random() * 10, Math.random() * 10),
+        growth: 0.45,
+        fadeRate: 2.1,
+        life: 1.0,
+        gravity: 6.5
+      });
+    }
+
+    if (style === 'heavy_slam') {
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        this.emitDustPuff(new THREE.Vector3(pos.x + Math.cos(a) * 1.4, 0, pos.z + Math.sin(a) * 1.4));
+      }
+    }
+  }
+
   // Dramatic ring crumbling terracotta & grassy turf chunks when ring shrinks
   emitRingCrumble(centerPos, fromRadius, toRadius) {
     const chunkCount = Math.max(8, Math.round(36 * this.density));

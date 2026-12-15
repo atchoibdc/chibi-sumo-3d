@@ -19,6 +19,7 @@ import { SUMO_ROSTER } from './roster.js';
 import { SumoModelLoader } from './modelLoader.js';
 import { isWebGLAvailable, showFatalScreen, hideFatalScreen, installGlobalErrorHandlers } from './errors.js';
 import { QUALITY_TIERS, FpsGovernor, detectQualityFromEnvironment, lowerTier } from './quality.js';
+import { BroadcastDirector, addHype } from './signatures.js';
 
 class GameApp {
   constructor() {
@@ -178,12 +179,32 @@ class GameApp {
     this.particles = new ParticleSystem(this.scene);
     this.dohyo = new Dohyo(this.scene, this.particles);
     this.spectatorCam = new SpectatorCamera(this.camera, this.renderer.domElement);
-    this.ai = new AIController(this.dohyo);
+    this.director = new BroadcastDirector();
+
+    this.ai = new AIController(this.dohyo, {
+      onSignatureStart: (sumo, move) => {
+        this.ui.showSignatureCallout(sumo.name, move);
+        this.spectatorCam.triggerShake(0.32);
+      },
+      onSignatureImpact: ({ move, pos, hitCount }) => {
+        this.particles.emitSignatureFX(pos, move.color, move.id);
+        this.spectatorCam.triggerShake(move.shake * (hitCount > 0 ? 1.0 : 0.6));
+        if (hitCount > 0) {
+          this.director.triggerHitstop(move.hitstop);
+        }
+      }
+    });
 
     this.physics = new SumoPhysics(
       this.dohyo,
       this.particles,
-      (fallenSumo, killerId) => this.onSumoEliminated(fallenSumo, killerId)
+      (fallenSumo, killerId) => this.onSumoEliminated(fallenSumo, killerId),
+      {
+        onHeavyImpact: ({ hitstop, shake }) => {
+          if (hitstop > 0) this.director.triggerHitstop(hitstop);
+          if (shake > 0) this.spectatorCam.triggerShake(shake);
+        }
+      }
     );
 
     this.ui = new UIManager({
@@ -358,7 +379,10 @@ class GameApp {
   startNewMatch() {
     // 1. Hide victory modal & landing screen
     this.ui.hideVictory();
+    this.ui.hideSignatureCallout();
     this.landing.hide();
+    this.director.reset();
+    this.spectatorCam.setDramaFocus(null);
 
     // 2. Clean up existing sumos
     this.clearSumos();
@@ -418,11 +442,12 @@ class GameApp {
     // Screen shake from the dramatic knockout
     this.spectatorCam.triggerShake(0.85);
 
-    // Credit killer with a KO point
+    // Credit killer with a KO point + Hype surge
     if (killerId) {
       const killer = this.sumos.find(s => s.id === killerId);
       if (killer) {
         killer.kills += 1;
+        addHype(killer, 25);
         this.ui.updateKills(killer.id, killer.kills);
       }
     }
@@ -430,6 +455,18 @@ class GameApp {
     const aliveSumos = this.sumos.filter(s => s.isAlive && !s.isFalling);
     const survivors = aliveSumos.length;
     const initialCount = this.activeRoster.length;
+
+    // Broadcast Slow-Mo Zoom on dramatic KO ring-outs & Final 2 showdown!
+    if (survivors === 1) {
+      this.director.triggerSlowMo(0.30, 1.2, fallenSumo.pos);
+    } else if (survivors === 2 && !this.director.finalTwoTriggered) {
+      this.director.finalTwoTriggered = true;
+      const midX = (aliveSumos[0].pos.x + aliveSumos[1].pos.x) * 0.5;
+      const midZ = (aliveSumos[0].pos.z + aliveSumos[1].pos.z) * 0.5;
+      this.director.triggerSlowMo(0.42, 1.05, { x: midX, y: 1.0, z: midZ });
+    } else if (survivors <= 4 || fallenSumo.id === this.championId) {
+      this.director.triggerSlowMo(0.45, 0.72, fallenSumo.pos);
+    }
 
     if (survivors > 1) {
       // 1. Calculate new contracted ring radius
@@ -493,29 +530,34 @@ class GameApp {
     this.timer.update(timestamp);
     const rawDt = Math.min(this.timer.getDelta(), 0.1);
     this.fpsGovernor.tick(rawDt);
-    const dt = rawDt * this.simSpeed;
+
+    const broadcast = this.director.step(rawDt);
+    const dt = rawDt * this.simSpeed * broadcast.simScale;
     const elapsedTime = this.timer.getElapsed();
 
-    // 1. Update AI decisions & Physics only during an active match
-    if (this.matchActive) {
+    // 1. Update AI decisions & Physics only during an active match (paused briefly during Hitstop freeze-frames!)
+    if (this.matchActive && !broadcast.hitstopActive) {
       this.ai.update(this.sumos, dt);
       this.physics.update(this.sumos, dt);
     }
 
     // 2. Update Chibi Sumo Animations & Meshes (including idle showcase breathing)
-    this.sumos.forEach(s => s.update(dt, elapsedTime));
+    if (!broadcast.hitstopActive) {
+      this.sumos.forEach(s => s.update(dt, elapsedTime));
+    }
 
     // 3. Update Ring, Sakura Petals, Clouds & Banners
     this.dohyo.update(dt, elapsedTime);
 
-    // 4. Update Particle Systems
-    this.particles.update(dt);
+    // 4. Update Particle Systems (keep particles alive even during subtle hitstop!)
+    this.particles.update(broadcast.hitstopActive ? rawDt * 0.25 : dt);
 
-    // 5. Update Dynamic Spectator Camera (gentle orbit if on landing page)
+    // 5. Update Dynamic Spectator Camera (gentle orbit if on landing page; silky zoom during slow-mo!)
     if (!this.matchActive && this.landing && !this.landing.landingScreen.classList.contains('hidden')) {
       this.spectatorCam.orbitAngles.theta += 0.18 * rawDt;
     }
-    this.spectatorCam.update(this.sumos, this.dohyo, dt);
+    this.spectatorCam.setDramaFocus(broadcast.focusPos);
+    this.spectatorCam.update(this.sumos, this.dohyo, dt, rawDt);
 
     // 6. Render 3D Scene
     this.renderer.render(this.scene, this.camera);

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { sound } from './audio.js';
+import { addHype, getSignatureMove } from './signatures.js';
 
 export class SumoPhysics {
-  constructor(dohyo, particles, onEliminationCallback) {
+  constructor(dohyo, particles, onEliminationCallback, options = {}) {
     this.dohyo = dohyo;
     this.particles = particles;
     this.onEliminationCallback = onEliminationCallback;
+    this.onHeavyImpact = options.onHeavyImpact || null;
 
     // Last attacker mapping for kill credit
     this.lastAttackerMap = new Map();
@@ -43,6 +45,8 @@ export class SumoPhysics {
         // Check if teetering on the edge (danger zone)
         if (distFromCenter > ringR - 1.2 && distFromCenter <= ringR + 0.85) {
           sumo.isTeetering = true;
+          // Surviving edge danger builds comeback Hype!
+          addHype(sumo, 16 * dt);
           // Apply teeter drag and inward balancing effort
           sumo.vel.multiplyScalar(0.92);
           if (distFromCenter > 0.001) {
@@ -90,28 +94,79 @@ export class SumoPhysics {
 
       // Only resolve if moving towards each other
       if (relVel > 0) {
+        const contactPos = new THREE.Vector3(s1.pos.x + nx * s1.radius, 0.5, s1.pos.z + nz * s1.radius);
+
+        // COUNTER THROW PARRY CHECK: If either fighter is in Counter Throw stance, redirect the attacker toward the rim!
+        if (s1.isCountering !== s2.isCountering) {
+          const defender = s1.isCountering ? s1 : s2;
+          const attacker = s1.isCountering ? s2 : s1;
+          const move = getSignatureMove(defender.signatureId);
+
+          defender.isCountering = false;
+          defender.vel.multiplyScalar(0.25);
+          defender.applySquash(1.22, 0.84, 1.22);
+
+          // Launch attacker radially outward toward the nearest ring edge!
+          const rimLen = Math.sqrt(attacker.pos.x * attacker.pos.x + attacker.pos.z * attacker.pos.z);
+          const outX = rimLen > 0.2 ? attacker.pos.x / rimLen : (defender === s1 ? nx : -nx);
+          const outZ = rimLen > 0.2 ? attacker.pos.z / rimLen : (defender === s1 ? nz : -nz);
+          const throwSpeed = move.redirectForce / Math.max(0.75, attacker.mass);
+
+          attacker.vel.x = outX * throwSpeed;
+          attacker.vel.z = outZ * throwSpeed;
+          attacker.stunTimer = 0.58;
+          attacker.drawFace('shocked');
+          attacker.applySquash(1.32, 0.65, 1.32);
+          this.lastAttackerMap.set(attacker.id, defender.id);
+
+          sound.playBellyBump(2.3);
+          if (this.particles.emitSignatureFX) {
+            this.particles.emitSignatureFX(contactPos, move.color, 'counter_throw');
+          } else {
+            this.particles.emitClashFX(contactPos, 2.2);
+          }
+          if (this.onHeavyImpact) {
+            this.onHeavyImpact({
+              intensity: 2.3,
+              hitstop: move.hitstop,
+              shake: move.shake,
+              pos: contactPos
+            });
+          }
+          return;
+        }
+
         // Base impulse with elasticity
         const restitution = 0.75;
         let impulse = (1 + restitution) * relVel / (1 / s1.mass + 1 / s2.mass);
 
-        // Power boost if someone was charging / dashing
+        // Power boost if someone was charging / dashing or spinning in Tornado Lariat
         let force1 = 1.0;
         let force2 = 1.0;
+        let tornadoHit = false;
 
         if (s1.isDashing) {
-          impulse *= 1.6;
-          force2 *= 1.8;
+          const isTornado = s1.signatureState === 'active' && s1.signatureId === 'tornado_lariat';
+          impulse *= isTornado ? 1.95 : 1.6;
+          force2 *= isTornado ? 2.15 : 1.8;
+          if (isTornado) tornadoHit = true;
           this.lastAttackerMap.set(s2.id, s1.id);
-          s2.stunTimer = 0.35;
+          s2.stunTimer = isTornado ? 0.48 : 0.35;
           s2.drawFace('shocked');
         }
         if (s2.isDashing) {
-          impulse *= 1.6;
-          force1 *= 1.8;
+          const isTornado = s2.signatureState === 'active' && s2.signatureId === 'tornado_lariat';
+          impulse *= isTornado ? 1.95 : 1.6;
+          force1 *= isTornado ? 2.15 : 1.8;
+          if (isTornado) tornadoHit = true;
           this.lastAttackerMap.set(s1.id, s2.id);
-          s1.stunTimer = 0.35;
+          s1.stunTimer = isTornado ? 0.48 : 0.35;
           s1.drawFace('shocked');
         }
+
+        // Always track last contact attacker for KO credit when shoving
+        if (force2 > force1) this.lastAttackerMap.set(s2.id, s1.id);
+        else if (force1 > force2) this.lastAttackerMap.set(s1.id, s2.id);
 
         // Apply impulse
         s1.vel.x -= (impulse / s1.mass) * nx * force1;
@@ -128,12 +183,24 @@ export class SumoPhysics {
         s1.applySquash(1.2 + intensity * 0.1, 0.75 - intensity * 0.08, 1.2 + intensity * 0.1);
         s2.applySquash(1.2 + intensity * 0.1, 0.75 - intensity * 0.08, 1.2 + intensity * 0.1);
 
+        // Build Hype from clashes (small comeback boost for whoever took the heavier blow)
+        const baseHype = 8 + intensity * 7.5;
+        addHype(s1, baseHype + (force1 > force2 ? 4 : 0));
+        addHype(s2, baseHype + (force2 > force1 ? 4 : 0));
+
         // Sound & Clash Juice
         sound.playBellyBump(intensity);
+        this.particles.emitClashFX(contactPos, intensity);
 
-        const contactX = s1.pos.x + nx * s1.radius;
-        const contactZ = s1.pos.z + nz * s1.radius;
-        this.particles.emitClashFX(new THREE.Vector3(contactX, 0.5, contactZ), intensity);
+        // Broadcast Hitstop & Impact-Scaled Camera Shake on heavy hits!
+        if (this.onHeavyImpact && (intensity >= 1.35 || tornadoHit)) {
+          this.onHeavyImpact({
+            intensity,
+            hitstop: tornadoHit ? 0.07 : (intensity >= 1.75 ? 0.06 : 0.035),
+            shake: Math.min(1.15, (intensity - 0.85) * 0.55 + (tornadoHit ? 0.35 : 0)),
+            pos: contactPos
+          });
+        }
       }
     }
   }

@@ -15,9 +15,11 @@ export class SpectatorCamera {
     this.lookAtTarget = new THREE.Vector3(0, 1.5, 0);
     this.currentLookAt = new THREE.Vector3(0, 1.5, 0);
 
-    // Screen Shake
+    // Screen Shake & Broadcast Drama Zoom
     this.shakeIntensity = 0;
     this.shakeDecay = 4.5;
+    this.dramaFocusPos = null;
+    this.dramaZoomWeight = 0;
 
     // Orbit user control
     this.isDragging = false;
@@ -68,8 +70,21 @@ export class SpectatorCamera {
     }, { passive: true });
   }
 
-  update(sumos, dohyo, dt) {
+  setDramaFocus(focusPos) {
+    if (focusPos) {
+      this.dramaFocusPos = new THREE.Vector3(focusPos.x, focusPos.y || 1.0, focusPos.z);
+    } else {
+      this.dramaFocusPos = null;
+    }
+  }
+
+  update(sumos, dohyo, dt, rawDt = dt) {
     const liveSumos = sumos.filter(s => s.isAlive && !s.isFalling);
+    const camDt = Math.max(dt, rawDt);
+
+    // Smoothly blend in automatic zoom when BroadcastDirector highlights a KO or Final 2 moment
+    const wantDrama = Boolean(this.dramaFocusPos && this.mode === 'action');
+    this.dramaZoomWeight += ((wantDrama ? 1 : 0) - this.dramaZoomWeight) * Math.min(1, camDt * 6.5);
 
     // 1. Compute desired position based on mode
     switch (this.mode) {
@@ -91,11 +106,22 @@ export class SpectatorCamera {
           });
 
           // Zoom in as ring shrinks and sumos become fewer
-          const baseHeight = 9.0 + maxDist * 1.2 + dohyo.currentRadius * 0.4;
-          const baseDist = 12.0 + maxDist * 1.4 + dohyo.currentRadius * 0.5;
+          const isFinalTwo = liveSumos.length === 2;
+          const baseHeight = (isFinalTwo ? 6.8 : 9.0) + maxDist * 1.2 + dohyo.currentRadius * (isFinalTwo ? 0.30 : 0.4);
+          const baseDist = (isFinalTwo ? 9.5 : 12.0) + maxDist * 1.4 + dohyo.currentRadius * (isFinalTwo ? 0.36 : 0.5);
 
           this.targetPos.set(cx * 0.4, baseHeight, cz * 0.4 + baseDist);
           this.lookAtTarget.set(cx * 0.6, 1.2, cz * 0.6);
+
+          if (this.dramaFocusPos && this.dramaZoomWeight > 0.01) {
+            const zoomPos = new THREE.Vector3(
+              this.dramaFocusPos.x * 0.72,
+              6.6,
+              this.dramaFocusPos.z * 0.72 + 10.5
+            );
+            this.targetPos.lerp(zoomPos, this.dramaZoomWeight * 0.82);
+            this.lookAtTarget.lerp(this.dramaFocusPos, this.dramaZoomWeight * 0.85);
+          }
         } else {
           this.targetPos.set(0, 16, 22);
           this.lookAtTarget.set(0, 1.2, 0);
@@ -140,10 +166,10 @@ export class SpectatorCamera {
       }
     }
 
-    // 2. Smooth damping interpolation
-    const lerpSpeed = this.mode === 'orbit' ? 12.0 : 4.5;
-    this.currentPos.lerp(this.targetPos, dt * lerpSpeed);
-    this.currentLookAt.lerp(this.lookAtTarget, dt * lerpSpeed);
+    // 2. Smooth damping interpolation (runs on camDt so zoom stays silky during slow-mo!)
+    const lerpSpeed = this.mode === 'orbit' ? 12.0 : (wantDrama ? 6.2 : 4.5);
+    this.currentPos.lerp(this.targetPos, Math.min(1, camDt * lerpSpeed));
+    this.currentLookAt.lerp(this.lookAtTarget, Math.min(1, camDt * lerpSpeed));
 
     // 3. Screen shake calculation
     let shakeOffset = new THREE.Vector3(0, 0, 0);
@@ -153,7 +179,7 @@ export class SpectatorCamera {
         (Math.random() - 0.5) * this.shakeIntensity,
         (Math.random() - 0.5) * this.shakeIntensity
       );
-      this.shakeIntensity = Math.max(0, this.shakeIntensity - this.shakeDecay * dt);
+      this.shakeIntensity = Math.max(0, this.shakeIntensity - this.shakeDecay * camDt);
     }
 
     // 4. Apply to camera

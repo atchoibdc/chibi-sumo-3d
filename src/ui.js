@@ -6,6 +6,11 @@ export class UIManager {
     this.announcementBox = document.getElementById('announcement-box');
     this.announcementTitle = document.getElementById('announcement-title');
     this.announcementSub = document.getElementById('announcement-sub');
+    this.sigCalloutEl = document.getElementById('signature-callout');
+    this.sigIconEl = document.getElementById('signature-callout-icon');
+    this.sigFighterEl = document.getElementById('signature-callout-fighter');
+    this.sigMoveEl = document.getElementById('signature-callout-move');
+    this.sigCalloutTimer = null;
     this.victoryModal = document.getElementById('victory-modal');
     this.winnerNameEl = document.getElementById('winner-name');
     this.winnerTitleEl = document.getElementById('winner-title');
@@ -182,6 +187,30 @@ export class UIManager {
     this.announceTimer = setTimeout(() => {
       this.announcementBox.className = 'announcement-box';
     }, duration);
+  }
+
+  showSignatureCallout(fighterName, move, duration = 1550) {
+    if (!this.sigCalloutEl || !move) return;
+    if (this.sigIconEl) this.sigIconEl.textContent = move.icon || '⚡';
+    if (this.sigFighterEl) this.sigFighterEl.textContent = fighterName;
+    if (this.sigMoveEl) this.sigMoveEl.textContent = `${move.label}!`;
+    this.sigCalloutEl.style.setProperty('--sig-accent', move.accentHex || '#ffd23f');
+    this.sigCalloutEl.classList.remove('active');
+    // Force reflow so rapid consecutive signatures re-trigger the crisp pop animation
+    void this.sigCalloutEl.offsetWidth;
+    this.sigCalloutEl.classList.add('active');
+
+    clearTimeout(this.sigCalloutTimer);
+    this.sigCalloutTimer = setTimeout(() => {
+      this.sigCalloutEl.classList.remove('active');
+    }, duration);
+  }
+
+  hideSignatureCallout() {
+    if (this.sigCalloutEl) {
+      this.sigCalloutEl.classList.remove('active');
+    }
+    clearTimeout(this.sigCalloutTimer);
   }
 
   showVictory(winner, durationSec, championId = null) {
