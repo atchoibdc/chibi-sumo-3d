@@ -251,7 +251,9 @@ export class ChibiSumo {
                           ? 'luchador'
                           : (this.activeModelId && this.activeModelId.includes('figleaf'))
                             ? 'figleaf'
-                            : 'default';
+                            : (this.activeModelId && this.activeModelId.includes('master'))
+                              ? 'master'
+                              : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,

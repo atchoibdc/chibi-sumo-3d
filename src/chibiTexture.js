@@ -449,11 +449,12 @@ export class ChibiTextureFactory {
     const isTutu = faceVariant === 'tutu';
     const isLuchador = faceVariant === 'luchador';
     const isFigLeaf = faceVariant === 'figleaf';
+    const isMaster = faceVariant === 'master';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : (isLuchador ? 182 : 186);
     const mouthOffsetY = isLuchador ? 42 : 0;
-    const hideMouth = isViking || isNinja || isBeast || isCyber;
+    const hideMouth = isViking || isNinja || isBeast || isCyber || isMaster;
 
     if (isCyber) {
       // 02 - CYBER: Reactive Glowing Electric-Cyan LED Visor HUD inside the recessed helmet visor bay!
@@ -776,6 +777,25 @@ export class ChibiTextureFactory {
           ctx.beginPath();
           ctx.ellipse(ex - 6.5, eyeY - 7.5, 6.5, 6.8, -0.15, 0, Math.PI * 2);
           ctx.fill();
+        });
+      } else if (isMaster) {
+        // 06 - MASTER Wise Happy Closed-Arch Squinting Eyes (⌒  ⌒) + subtle forehead laugh lines!
+        ctx.strokeStyle = '#261b16';
+        ctx.lineWidth = 9.5;
+        ctx.lineCap = 'round';
+        [leftX, rightX].forEach(ex => {
+          ctx.beginPath();
+          ctx.arc(ex, eyeY + 14, 24, Math.PI * 1.16, Math.PI * 1.84);
+          ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(184, 118, 84, 0.55)';
+        ctx.lineWidth = 3.5;
+        [114, 128].forEach((fy, idx) => {
+          const span = idx === 0 ? 48 : 34;
+          ctx.beginPath();
+          ctx.moveTo(256 - span, fy);
+          ctx.quadraticCurveTo(256, fy - 4, 256 + span, fy);
+          ctx.stroke();
         });
       } else if (isBeast) {
         // 07 - BEAST Cute Soulful Round Dark-Espresso Bear Eyes cleanly above & flanking the protruding 3D tan snout!

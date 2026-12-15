@@ -156,9 +156,11 @@ export const SUMO_ROSTER = [
     title: 'Grand Maestro',
     personality: 'Veteran Balance',
     signatureId: 'counter_throw',
-    mawashiColor: 0x800f2f, // Deep Burgundy
-    skinColor: 0xffc4b8,
-    modelId: '11_peter',
+    mawashiColor: 0x465378, // 06 - Master Signature Slate Indigo
+    skinColor: 0xf2bb93,
+    modelId: '06_master',
+    portraitUrl: './models/thumbs/06_master.png',
+    preserveOriginalMawashi: true,
     mass: 1.15,
     speed: 1.05,
     aggression: 1.00

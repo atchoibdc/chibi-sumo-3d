@@ -35,6 +35,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "06_master",
+      "name": "06 - Master",
+      "rosterId": "sumo_peter",
+      "url": "./models/06_master.glb",
+      "portraitUrl": "./models/thumbs/06_master.png",
+      "signatureColor": "#465378",
+      "targetHeight": 2.72,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "07_beast",
       "name": "07 - Beast",
       "rosterId": "sumo_xtian",
