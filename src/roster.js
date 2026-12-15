@@ -143,9 +143,11 @@ export const SUMO_ROSTER = [
     title: 'Tornado Chibi',
     personality: 'Spinning Shover',
     signatureId: 'tornado_lariat',
-    mawashiColor: 0x06d6a0, // Jade Mint
-    skinColor: 0xffe0c8,
-    modelId: '10_george',
+    mawashiColor: 0xffb238, // 05 - Golem Signature Amber Rune Gold
+    skinColor: 0xa79e92,
+    modelId: '05_golem',
+    portraitUrl: './models/thumbs/05_golem.png',
+    preserveOriginalMawashi: true,
     mass: 1.05,
     speed: 1.18,
     aggression: 1.22

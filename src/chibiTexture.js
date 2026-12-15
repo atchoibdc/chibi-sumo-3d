@@ -450,11 +450,12 @@ export class ChibiTextureFactory {
     const isLuchador = faceVariant === 'luchador';
     const isFigLeaf = faceVariant === 'figleaf';
     const isMaster = faceVariant === 'master';
+    const isGolem = faceVariant === 'golem';
     const leftX = isBeast ? 160 : 174;
     const rightX = isBeast ? 352 : 338;
     const eyeY = isBeast ? 146 : (isLuchador ? 182 : 186);
     const mouthOffsetY = isLuchador ? 42 : 0;
-    const hideMouth = isViking || isNinja || isBeast || isCyber || isMaster;
+    const hideMouth = isViking || isNinja || isBeast || isCyber || isMaster || isGolem;
 
     if (isCyber) {
       // 02 - CYBER: Reactive Glowing Electric-Cyan LED Visor HUD inside the recessed helmet visor bay!
@@ -777,6 +778,30 @@ export class ChibiTextureFactory {
           ctx.beginPath();
           ctx.ellipse(ex - 6.5, eyeY - 7.5, 6.5, 6.8, -0.15, 0, Math.PI * 2);
           ctx.fill();
+        });
+      } else if (isGolem) {
+        // 05 - GOLEM Glowing Amber-Gold Trapezoidal Rune Eyes in carved dark stone sockets!
+        [
+          { ex: leftX, side: -1 },
+          { ex: rightX, side: 1 }
+        ].forEach(({ ex, side }) => {
+          ctx.save();
+          ctx.translate(ex, eyeY);
+          ctx.rotate(side * -0.14);
+          ctx.fillStyle = '#352a21';
+          ctx.beginPath();
+          ctx.roundRect(-36, -22, 72, 42, 10);
+          ctx.fill();
+
+          const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+          grad.addColorStop(0, '#fff3b0');
+          grad.addColorStop(0.55, '#ffb703');
+          grad.addColorStop(1, '#f48c06');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(-29, -15, 58, 28, 7);
+          ctx.fill();
+          ctx.restore();
         });
       } else if (isMaster) {
         // 06 - MASTER Wise Happy Closed-Arch Squinting Eyes (⌒  ⌒) + subtle forehead laugh lines!

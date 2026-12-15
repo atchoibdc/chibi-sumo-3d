@@ -253,7 +253,9 @@ export class ChibiSumo {
                             ? 'figleaf'
                             : (this.activeModelId && this.activeModelId.includes('master'))
                               ? 'master'
-                              : 'default';
+                              : (this.activeModelId && this.activeModelId.includes('golem'))
+                                ? 'golem'
+                                : 'default';
         this.unityFaceCanvasObj = ChibiTextureFactory.createUnityFaceDecalTexture('normal', this.unityFaceVariant);
         const mat = new THREE.MeshBasicMaterial({
           map: this.unityFaceCanvasObj.texture,

@@ -35,6 +35,17 @@
       "preserveOriginalColors": true
     },
     {
+      "id": "05_golem",
+      "name": "05 - Golem",
+      "rosterId": "sumo_george",
+      "url": "./models/05_golem.glb",
+      "portraitUrl": "./models/thumbs/05_golem.png",
+      "signatureColor": "#FFB238",
+      "targetHeight": 2.74,
+      "rotationYOffset": 0,
+      "preserveOriginalColors": true
+    },
+    {
       "id": "06_master",
       "name": "06 - Master",
       "rosterId": "sumo_peter",
